@@ -1,0 +1,247 @@
+package de.stellantisapp;
+
+import android.content.Context;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Native rendering of the user's three dark Home Assistant cards. */
+final class DashboardView extends LinearLayout {
+    static final int BG=0xff151719, CARD=0xff202224, BORDER=0xff2d3033, TEXT=0xfff1f3f5, MUTED=0xffa9b1bc, YELLOW=0xffffd500;
+    interface Listener {
+        void refresh(); void account(View anchor); void day(LocalDate date); void chooseDay(LocalDate date);
+        default void chooseRange(HistoryRange range){chooseDay(range.from);}
+        default void clearHistory(){}
+        void openMap(double latitude,double longitude);
+        default void command(RemoteCommand command){}
+        default void limit(int delta){} default void automatic(boolean enabled){} default void settings(){} default void monitor(){}
+    }
+    private final Listener listener;
+    private final boolean network;
+    private final FrameLayout page;
+    private final ProgressBar progress;
+    private final View refresh,account;
+    private final TextView vehicleTitle;
+    private TextView chargeHeading;
+    private String vehicleName="";
+    private final List<View> commands=new ArrayList<>();
+    private boolean remoteReady,working;
+    private String commandStatus="Noch kein Befehl";
+    private int scrollPosition;
+    private ScrollView scroll;
+    private TextView message;
+    private String liveState="";
+    private String info="",vehicleId="";
+    private VehicleSnapshot data;
+    private Bitmap picture;
+    private ImageView imageView;
+    private View imageFallback;
+    private LocalDate selectedDay=LocalDate.now();
+    private HistoryRange selectedRange=HistoryRange.day(LocalDate.now());
+    private List<BatteryHistory.Point> history=new ArrayList<>();
+
+    DashboardView(Context context,Listener listener,boolean network) {
+        super(context);this.listener=listener;this.network=network;
+        setOrientation(VERTICAL);setBackgroundColor(BG);
+        FrameLayout bar=new FrameLayout(context);
+        TextView title=label("Mein Fahrzeug",18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(88),0,dp(88),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
+        LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.END));
+        refresh=new DashboardIcon(context,"refresh",MUTED);refresh.setPadding(dp(12),dp(12),dp(12),dp(12));refresh.setContentDescription("Fahrzeugdaten aktualisieren");
+        actions.addView(refresh,new LayoutParams(dp(48),dp(48)));refresh.setOnClickListener(v->listener.refresh());
+        TouchFeedback.apply(refresh);
+        TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription("Konto und Fahrzeuge");account=more;
+        actions.addView(more,new LayoutParams(dp(40),dp(48)));more.setOnClickListener(v->listener.account(v));addView(bar,new LayoutParams(-1,dp(48)));
+        TouchFeedback.apply(more);
+        progress=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(YELLOW));progress.setVisibility(INVISIBLE);addView(progress,new LayoutParams(-1,dp(2)));
+        page=new FrameLayout(context);addView(page,new LayoutParams(-1,0,1));render();
+    }
+    void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,LocalDate day,List<BatteryHistory.Point> points){bind(id,snapshot,bitmap,HistoryRange.day(day),points);}
+    void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,HistoryRange range,List<BatteryHistory.Point> points) {
+        if(!vehicleId.equals(id))scrollPosition=0;
+        else rememberScroll();
+        if(vehicleId.equals(id)&&data==snapshot&&selectedRange.equals(range)&&history==points){picture(bitmap);return;}
+        vehicleId=id;data=snapshot;picture=bitmap;selectedRange=range;selectedDay=range.from;history=points;render();
+    }
+    void picture(Bitmap bitmap) {
+        picture=bitmap;
+        if(imageView!=null){imageView.setImageBitmap(bitmap);imageView.setVisibility(bitmap==null?GONE:VISIBLE);if(imageFallback!=null)imageFallback.setVisibility(bitmap==null?VISIBLE:GONE);}
+    }
+    void info(String value){info=value;updateInfo();}
+    void live(String value){liveState=value;updateInfo();}
+    private void updateInfo(){if(message!=null)message.setText(infoText());}
+    private String infoText(){String connection=!remoteReady?"Fernsteuerung: noch nicht eingerichtet.":data==null||data.locks.isEmpty()?lockHintText():liveState.isEmpty()?"":"Live-Status: "+liveState;
+        String lock=data!=null&&!data.locks.isEmpty()?"Zuletzt gemeldete Verriegelung: "+locks(data.locks)+(data.lockStateAt>0?" · "+date(Instant.ofEpochMilli(data.lockStateAt).toString()):""):"";
+        String cached=data!=null&&data.receivedAt>0?"Letzter gespeicherter Datenabruf: "+date(Instant.ofEpochMilli(data.receivedAt).toString())+"\nZuletzt gemeldete Werte; einzelne Angaben können älter sein."+(data.raw.optBoolean("_appCached")?" Neue Daten werden abgerufen.":""):"";
+        return connection+(connection.isEmpty()||lock.isEmpty()?"":"\n")+lock+((connection.isEmpty()&&lock.isEmpty())||cached.isEmpty()?"":"\n")+cached+((connection.isEmpty()&&lock.isEmpty()&&cached.isEmpty())||info.isEmpty()?"":"\n")+info;
+    }
+    private String lockHintText(){return "Verriegelungsstatus: nicht verfügbar – "+(remoteReady?(liveState.isEmpty()?"Live-Status wird abgerufen.":liveState):"Fernsteuerung für den Live-Status einrichten.");}
+    void vehicleName(String value){vehicleName=value==null?"":value.trim();vehicleTitle.setText(vehicleName.isEmpty()?"Mein Fahrzeug":vehicleName);if(chargeHeading!=null)chargeHeading.setText(chargeHeadingText());}
+    private String chargeHeadingText(){return "Ladestand · "+format(data==null?null:data.level,0," %");}
+    private void rememberScroll(){if(scroll!=null&&scroll.isLaidOut())scrollPosition=scroll.getScrollY();}
+    void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}}
+    void busy(boolean value){working=value;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);refresh.setEnabled(!value);account.setEnabled(!value);if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
+    private void render() {
+        page.removeAllViews();imageView=null;imageFallback=null;chargeHeading=null;commands.clear();
+        scroll=new RefreshScrollView(getContext(),new RefreshScrollView.Listener(){
+            public void pulling(float fraction){if(!working){progress.setIndeterminate(false);progress.setProgress((int)(100*fraction));progress.setVisibility(VISIBLE);}}
+            public void refresh(){progress.setIndeterminate(true);listener.refresh();if(!working)progress.setVisibility(INVISIBLE);}
+            public void cancelled(){if(!working)progress.setVisibility(INVISIBLE);}
+        });((RefreshScrollView)scroll).refreshing(working);scroll.setFillViewport(false);scroll.setClipToPadding(false);
+        LinearLayout body=column();body.setPadding(dp(8),dp(8),dp(8),dp(18));scroll.addView(body);page.addView(scroll);
+        overview(body);location(body);status(body);history(body);
+        LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setPadding(dp(12),dp(12),dp(12),dp(12));information.addView(message);
+        ((RefreshScrollView)scroll).restorePosition(scrollPosition);
+    }
+    private void overview(LinearLayout body) {
+        LinearLayout battery=card(body);battery.setPadding(dp(18),dp(16),dp(18),dp(16));
+        TextView heading=label(chargeHeadingText(),19,TEXT);chargeHeading=heading;heading.setGravity(Gravity.CENTER);heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        battery.addView(heading);BatteryGauge gauge=new BatteryGauge(getContext(),data==null?null:data.level);
+        LayoutParams gaugeParams=new LayoutParams(-1,dp(24));gaugeParams.topMargin=dp(10);battery.addView(gauge,gaugeParams);
+        LinearLayout indicators=row(body);
+        tile(indicators,"plug",data==null||data.plugged==null?"Nicht verfügbar":data.plugged?"Eingesteckt":"Ausgesteckt",data!=null&&Boolean.TRUE.equals(data.plugged),false);
+        tile(indicators,"battery",data==null?"Nicht verfügbar":charging(data.charging),data!=null&&"InProgress".equals(data.charging),false);
+        tile(indicators,"heart","SOH "+format(data==null?null:data.soh,0," %"),false,false);
+        LinearLayout car=card(body);FrameLayout image=new FrameLayout(getContext());
+        imageView=new ImageView(getContext());imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);imageView.setScaleX(.95f);imageView.setScaleY(.95f);imageView.setPadding(dp(18),dp(16),dp(18),dp(4));imageView.setContentDescription("Fahrzeugbild vom Fahrzeughersteller");
+        image.addView(imageView,new FrameLayout.LayoutParams(-1,dp(190),Gravity.CENTER));
+        LinearLayout fallback=column();fallback.setGravity(Gravity.CENTER);
+        DashboardIcon carIcon=new DashboardIcon(getContext(),"car",0xff69717b);fallback.addView(carIcon,new LayoutParams(dp(100),dp(78)));
+        TextView placeholder=label("Fahrzeugbild",12,MUTED);placeholder.setGravity(Gravity.CENTER);fallback.addView(placeholder);image.addView(fallback,new FrameLayout.LayoutParams(-1,-1));imageFallback=fallback;
+        car.addView(image,new LayoutParams(-1,dp(220)));picture(picture);
+        LinearLayout metrics=new LinearLayout(getContext());metrics.setPadding(dp(5),0,dp(5),dp(13));
+        metric(metrics,"Innenraum",format(data==null?null:data.temperature,1," °C"));
+        metric(metrics,"Km-Stand",format(data==null?null:data.mileage,2," km"));
+        metric(metrics,"Trip",format(data==null?null:data.trip,2," km"));
+        metric(metrics,"Reichweite",format(data==null?null:data.range,2," km"));car.addView(metrics);
+        LinearLayout first=row(body);boolean receivedData=data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached");tile(first,"connected",receivedData?"Verbunden":"Verbindung wird geprüft",receivedData,false);
+        tile(first,"wake","Aufwecken",false,true);tile(first,"charge","Laden Start",data!=null&&"InProgress".equals(data.charging),true);tile(first,"stop","Laden Stopp",data!=null&&!data.charging.isEmpty()&&!"InProgress".equals(data.charging),true);
+        LinearLayout second=row(body);tile(second,"fan","Klima Start",data!=null&&Boolean.TRUE.equals(data.conditioning),true);tile(second,"fanoff","Klima Stopp",data!=null&&Boolean.FALSE.equals(data.conditioning),true);
+        tile(second,"unlock","Öffnen",data!=null&&"Unlocked".equals(data.locks),true);tile(second,"lock","Schließen",data!=null&&("Locked".equals(data.locks)||"SuperLocked".equals(data.locks)),true);
+        LinearLayout details=card(body);title(details,"Lade-Details");
+        Switch limitSwitch=new Switch(getContext());limitSwitch.setText("80-%-Ladegrenze");limitSwitch.setTextColor(TEXT);limitSwitch.setTextSize(14);limitSwitch.setPadding(dp(18),dp(12),dp(18),dp(12));limitSwitch.setChecked(data!=null&&Boolean.TRUE.equals(data.chargeLimit80));
+        limitSwitch.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{YELLOW,MUTED}));
+        limitSwitch.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0x77ffd500,0xff555b63}));
+        limitSwitch.setEnabled(!working);limitSwitch.setContentDescription("80-Prozent-Ladegrenze im Fahrzeug");commands.add(limitSwitch);details.addView(limitSwitch,new LayoutParams(-1,-2));
+        TextView limitState=label("Im Fahrzeug: "+(data==null||data.chargeLimit80==null?"Status noch nicht verfügbar":data.chargeLimit80?"aktiviert":"ausgeschaltet"),11,MUTED);limitState.setPadding(dp(18),0,dp(18),dp(12));details.addView(limitState);
+        limitSwitch.setOnClickListener(v->{boolean enable=limitSwitch.isChecked();Boolean known=data==null?null:data.chargeLimit80;limitSwitch.setChecked(Boolean.TRUE.equals(known));
+            if(known==null)new android.app.AlertDialog.Builder(getContext()).setTitle("80-%-Ladegrenze").setItems(new String[]{"Aktivieren","Deaktivieren"},(dialog,index)->listener.command(index==0?RemoteCommand.LIMIT80_ON:RemoteCommand.LIMIT80_OFF)).setNegativeButton("Abbrechen",null).show();
+            else listener.command(enable?RemoteCommand.LIMIT80_ON:RemoteCommand.LIMIT80_OFF);
+        });
+        BackgroundSettings options=new BackgroundSettings(getContext());
+        LinearLayout target=new LinearLayout(getContext());target.setGravity(Gravity.CENTER_VERTICAL);target.setPadding(dp(18),dp(8),dp(10),dp(8));
+        TextView targetName=label("Variables Ladelimit",13,MUTED);target.addView(targetName,new LayoutParams(0,-2,1));
+        TextView minus=label("−",24,TEXT),value=label(options.limit(vehicleId)+" %",14,TEXT),plus=label("+",24,TEXT);minus.setGravity(Gravity.CENTER);plus.setGravity(Gravity.CENTER);value.setGravity(Gravity.CENTER);
+        target.addView(minus,new LayoutParams(dp(42),dp(48)));target.addView(value,new LayoutParams(dp(55),dp(48)));target.addView(plus,new LayoutParams(dp(42),dp(48)));details.addView(target);
+        minus.setContentDescription("Ladelimit um ein Prozent verringern");plus.setContentDescription("Ladelimit um ein Prozent erhöhen");minus.setOnClickListener(v->listener.limit(-1));plus.setOnClickListener(v->listener.limit(1));TouchFeedback.apply(minus);TouchFeedback.apply(plus);commands.add(minus);commands.add(plus);
+        Switch automatic=new Switch(getContext());automatic.setText("Automatischer Ladestopp");automatic.setTextColor(TEXT);automatic.setTextSize(14);automatic.setPadding(dp(18),0,dp(18),dp(10));automatic.setChecked(options.automatic(vehicleId));automatic.setEnabled(!working);details.addView(automatic);commands.add(automatic);
+        automatic.setOnClickListener(v->{boolean requested=automatic.isChecked();automatic.setChecked(options.automatic(vehicleId));listener.automatic(requested);});
+        String automaticStatus=options.status(vehicleId);String monitoring=ChargingMonitor.active?"Minutenüberwachung läuft.":"Minutenüberwachung läuft nicht.";
+        TextView autoHint=label((options.automatic(vehicleId)?"Automatik aktiviert. ":"Automatik ausgeschaltet. ")+monitoring+(automaticStatus.isEmpty()?"":"\n"+automaticStatus),11,MUTED);autoHint.setPadding(dp(18),0,dp(18),dp(8));details.addView(autoHint);
+        detail(details,"clock","Voraussichtlich fertig",finish(data),false);
+        detail(details,"bolt","Laderate",format(data==null?null:data.chargingRate,2," km/h"),false);
+        detail(details,"plug","Ladetyp",chargeType(data==null?"":data.chargingMode),false);
+        detail(details,"starter","12V Starterbatterie",format(data==null?null:data.serviceBattery,1," %"),data!=null&&data.serviceBattery!=null&&data.serviceBattery<70);
+        detail(details,"heart","SOH Kapazität",format(data==null?null:data.soh,0," %"),false);
+        detail(details,"chat","Letzter Befehlsstatus",commandStatus,false);
+    }
+    private void location(LinearLayout body) {
+        LinearLayout card=card(body);title(card,"Letzter Parkplatz");
+        if(data==null||data.latitude==null||data.longitude==null) {
+            LinearLayout empty=column();empty.setGravity(Gravity.CENTER);empty.addView(new DashboardIcon(getContext(),"pin",MUTED),new LayoutParams(dp(38),dp(48)));
+            TextView text=label("Noch kein Fahrzeugstandort verfügbar",14,MUTED);text.setGravity(Gravity.CENTER);empty.addView(text);card.addView(empty,new LayoutParams(-1,dp(280)));
+        } else {
+            FrameLayout frame=new FrameLayout(getContext());frame.setBackground(shape());frame.setClipToOutline(true);ParkingMap map=new ParkingMap(getContext(),data.latitude,data.longitude,network);frame.addView(map,new FrameLayout.LayoutParams(-1,-1));
+            LinearLayout zoom=column();zoom.setBackgroundColor(0xfff6f7f5);
+            TextView plus=mapButton("+"),minus=mapButton("−"),center=mapButton("◎");zoom.addView(plus);zoom.addView(minus);zoom.addView(center);
+            plus.setContentDescription("Karte vergrößern");minus.setContentDescription("Karte verkleinern");center.setContentDescription("Auf Fahrzeug zentrieren");
+            plus.setOnClickListener(v->map.zoom(1));minus.setOnClickListener(v->map.zoom(-1));center.setOnClickListener(v->map.recenter());
+            FrameLayout.LayoutParams zoomParams=new FrameLayout.LayoutParams(dp(34),-2,Gravity.TOP|Gravity.START);zoomParams.setMargins(dp(10),dp(10),0,0);frame.addView(zoom,zoomParams);
+            TextView attribution=label("© OpenStreetMap contributors",10,0xff154a7d);attribution.setBackgroundColor(0xeef7f8f6);attribution.setPadding(dp(4),dp(3),dp(4),dp(3));
+            attribution.setOnClickListener(v->open("https://www.openstreetmap.org/copyright"));
+            frame.addView(attribution,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END));card.addView(frame,new LayoutParams(-1,dp(310)));
+            TextView timestamp=label("Standortdaten: "+date(data.positionAt),12,MUTED);timestamp.setPadding(dp(16),dp(14),dp(16),dp(6));card.addView(timestamp);
+            TextView coordinates=label(String.format(Locale.GERMANY,"%.5f · %.5f",data.latitude,data.longitude),12,MUTED);coordinates.setPadding(dp(16),0,dp(16),dp(12));card.addView(coordinates);
+            TextView external=label("In Karten-App öffnen ↗",14,TEXT);external.setGravity(Gravity.CENTER);external.setPadding(0,dp(14),0,dp(16));card.addView(external);external.setOnClickListener(v->listener.openMap(data.latitude,data.longitude));
+        }
+        TextView hint=label("Die Karte zeigt den zuletzt vom Fahrzeughersteller gemeldeten Standort. Sie lädt Karten von OpenStreetMap.",12,MUTED);hint.setPadding(dp(12),dp(10),dp(12),dp(10));body.addView(hint);
+    }
+    private void status(LinearLayout body) {
+        LinearLayout security=card(body);title(security,"Status & Sicherheit");
+        detail(security,"alarm","Alarmanlage",state(data==null?"":data.alarm,"Active","In Betrieb","Inactive","Ausgeschaltet"),data!=null&&"Active".equals(data.alarm));
+        detail(security,"moving","Fahrzeugstatus",data==null||data.moving==null?"Nicht verfügbar":data.moving?"Bewegt sich":"Bewegt sich nicht",false);
+        detail(security,"heart","Batterie-Kapazität (SOH)",format(data==null?null:data.soh,0," %"),false);
+        detail(security,"lock","Türen (Gesamtstatus)",locks(data==null?"":data.locks),false);
+        detail(security,"door","Fahrertür",door(data==null?"":data.driver),false);
+        detail(security,"door","Beifahrertür",door(data==null?"":data.passenger),false);
+        detail(security,"door","Hintere Tür links",door(data==null?"":data.rearLeft),false);
+        detail(security,"door","Hintere Tür rechts",door(data==null?"":data.rearRight),false);
+        detail(security,"trunk","Kofferraum",door(data==null?"":data.trunk),false);
+        LinearLayout actions=row(body);tile(actions,"horn","Hupe hupen",false,true);tile(actions,"light","Finder-Licht (Blinken)",false,true);
+    }
+    private void history(LinearLayout body){
+        LinearLayout chart=card(body);title(chart,"Batterieverlauf");chart.addView(new BatteryChart(getContext(),selectedRange,history),new LayoutParams(-1,dp(222)));
+        TextView clear=label("Batterieverlauf löschen",14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
+        LinearLayout navigation=row(body);navigation.setGravity(Gravity.CENTER_VERTICAL);
+        TextView date=label(selectedRange.label()+" ▾",14,TEXT);date.setGravity(Gravity.CENTER);navigation.addView(date,new LayoutParams(0,dp(48),1));date.setMaxLines(2);date.setContentDescription("Zeitraum für den Batterieverlauf auswählen");TouchFeedback.apply(date);date.setOnClickListener(v->listener.chooseRange(selectedRange));
+        TextView previous=label("‹",28,TEXT),next=label("›",28,TEXT);previous.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);navigation.addView(previous,new LayoutParams(dp(48),dp(48)));navigation.addView(next,new LayoutParams(dp(48),dp(48)));if(!selectedRange.singleDay()){previous.setVisibility(GONE);next.setVisibility(GONE);}previous.setContentDescription("Vorheriger Tag");next.setContentDescription("Nächster Tag");TouchFeedback.apply(previous);TouchFeedback.apply(next);previous.setOnClickListener(v->listener.day(selectedDay.minusDays(1)));next.setEnabled(selectedDay.isBefore(LocalDate.now()));next.setOnClickListener(v->listener.day(selectedDay.plusDays(1)));
+        BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?"Hintergrundaufzeichnung eingeschaltet. Abrufe können sich verzögern. Die Linie führt den letzten Wert bis zum nächsten Messpunkt fort.":"Hintergrundaufzeichnung aus. Messwerte entstehen nur bei geöffneter App oder aktiver Ladeüberwachung.",11,MUTED);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
+    }
+    private TextView mapButton(String value){TextView button=label(value,24,0xff252d2c);button.setGravity(Gravity.CENTER);button.setLayoutParams(new LayoutParams(dp(34),dp(36)));TouchFeedback.apply(button);return button;}
+    private void open(String uri){try{getContext().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(uri)));}catch(Exception ignored){}}
+    private void metric(LinearLayout parent,String name,String value){LinearLayout metric=column();metric.setGravity(Gravity.CENTER);TextView caption=label(name,10,0xff9099a4);caption.setGravity(Gravity.CENTER);TextView number=label(value,11,TEXT);number.setSingleLine(true);number.setGravity(Gravity.CENTER);number.setTypeface(null,Typeface.BOLD);metric.addView(caption);LayoutParams params=new LayoutParams(-1,-2);params.topMargin=dp(4);metric.addView(number,params);parent.addView(metric,new LayoutParams(0,-2,1));}
+    private void tile(LinearLayout row,String icon,String name,boolean active,boolean command){
+        LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setBackground(shape());tile.setPadding(dp(2),dp(7),dp(2),dp(5));
+        tile.addView(new DashboardIcon(getContext(),icon,active?YELLOW:MUTED),new LayoutParams(dp(24),dp(24)));
+        TextView caption=label(name,10.5f,MUTED);caption.setGravity(Gravity.CENTER);caption.setMaxLines(2);LayoutParams captionParams=new LayoutParams(-1,0,1);captionParams.topMargin=dp(4);tile.addView(caption,captionParams);
+        tile.setEnabled(command&&!working);tile.setSelected(active);tile.setContentDescription(name+(active?" · aktiv":"")+(command&&!remoteReady?" · Fernsteuerung noch nicht aktiviert":""));
+        if(command)TouchFeedback.apply(tile);
+        if(command){commands.add(tile);RemoteCommand action=action(icon);tile.setOnClickListener(v->listener.command(action));}
+        LayoutParams params=new LayoutParams(0,dp(68),1);if(row.getChildCount()>0)params.leftMargin=dp(7);row.addView(tile,params);
+    }
+    private RemoteCommand action(String icon){switch(icon){case "wake":return RemoteCommand.WAKE;case "charge":return RemoteCommand.CHARGE_START;case "stop":return RemoteCommand.CHARGE_STOP;case "fan":return RemoteCommand.CLIMATE_START;case "fanoff":return RemoteCommand.CLIMATE_STOP;case "unlock":return RemoteCommand.UNLOCK;case "lock":return RemoteCommand.LOCK;case "horn":return RemoteCommand.HORN;default:return RemoteCommand.LIGHTS;}}
+    private LinearLayout row(LinearLayout parent){LinearLayout row=new LinearLayout(getContext());LayoutParams params=new LayoutParams(-1,-2);params.bottomMargin=dp(8);parent.addView(row,params);return row;}
+    private LinearLayout card(LinearLayout parent){LinearLayout card=column();card.setBackground(shape());LayoutParams params=new LayoutParams(-1,-2);params.bottomMargin=dp(8);parent.addView(card,params);return card;}
+    private GradientDrawable shape(){GradientDrawable drawable=new GradientDrawable();drawable.setColor(CARD);drawable.setCornerRadius(dp(12));drawable.setStroke(dp(1),BORDER);return drawable;}
+    private LinearLayout column(){LinearLayout view=new LinearLayout(getContext());view.setOrientation(VERTICAL);return view;}
+    private void title(LinearLayout parent,String title){TextView heading=label(title,20,TEXT);heading.setGravity(Gravity.CENTER);heading.setPadding(dp(8),dp(20),dp(8),dp(18));parent.addView(heading);}
+    private void detail(LinearLayout parent,String icon,String name,String value,boolean active){
+        LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(20),0,dp(18),0);
+        row.addView(new DashboardIcon(getContext(),icon,active?YELLOW:MUTED),new LayoutParams(dp(22),dp(22)));
+        TextView label=label(name,12,MUTED);LayoutParams labelParams=new LayoutParams(0,-2,1);labelParams.leftMargin=dp(18);row.addView(label,labelParams);
+        TextView result=label(value,12,MUTED);result.setGravity(Gravity.END);result.setMaxLines(2);row.addView(result,new LayoutParams(-2,-2));parent.addView(row,new LayoutParams(-1,dp(46)));
+    }
+    private TextView label(String value,float size,int color){TextView view=new TextView(getContext());view.setText(value);view.setTextSize(size);view.setTextColor(color);view.setIncludeFontPadding(false);return view;}
+    private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private static String format(Double value,int precision,String unit){return value==null?"—":String.format(Locale.GERMANY,"%,."+precision+"f",value)+unit;}
+    private static String state(String value,String key1,String text1,String key2,String text2){return key1.equals(value)?text1:key2.equals(value)?text2:"Nicht verfügbar";}
+    private static String door(String value){return state(value,"Closed","Geschlossen","Open","Offen");}
+    private static String locks(String value){return "Locked".equals(value)||"SuperLocked".equals(value)?"Verriegelt":"Unlocked".equals(value)?"Entriegelt":"Nicht verfügbar";}
+    private static String chargeType(String value){return state(value,"Slow","Langsam","Quick","Schnell");}
+    private static String charging(String value){return "InProgress".equals(value)?"Wird geladen":value.isEmpty()?"Nicht verfügbar":"Wird nicht geladen";}
+    private static String finish(VehicleSnapshot value){
+        if(value==null||!"InProgress".equals(value.charging)||value.remainingTime.isEmpty())return "Nicht verfügbar";
+        try{return Instant.ofEpochMilli(value.receivedAt).plus(Duration.parse(value.remainingTime)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"));}catch(Exception e){return "Nicht verfügbar";}
+    }
+    private static String date(String value){try{return Instant.parse(value).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));}catch(Exception e){return "Zeitpunkt nicht verfügbar";}}
+
+    private static final class BatteryGauge extends View {
+        private final Double level;
+        BatteryGauge(Context context,Double level){super(context);this.level=level;setContentDescription(level==null?"Ladestand unbekannt":"Ladestand "+level+" Prozent");}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float d=getResources().getDisplayMetrics().density;Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setShader(new LinearGradient(0,0,getWidth(),0,new int[]{0xffdb4437,0xffffa600,0xff43a047},new float[]{0,.15f,1},Shader.TileMode.CLAMP));
+            c.drawRoundRect(0,4*d,getWidth(),20*d,8*d,8*d,p);p.setShader(null);
+            if(level!=null){float x=Math.max(2*d,Math.min(getWidth()-2*d,getWidth()*(float)(level/100)));p.setColor(0xff151719);c.drawRoundRect(x-2.8f*d,0,x+2.8f*d,24*d,2*d,2*d,p);p.setColor(TEXT);c.drawRoundRect(x-1.6f*d,d,x+1.6f*d,23*d,1.6f*d,1.6f*d,p);}
+        }
+    }
+}

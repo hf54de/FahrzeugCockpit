@@ -1,0 +1,61 @@
+package de.stellantisapp;
+
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.Map;
+import javax.net.ssl.HttpsURLConnection;
+
+final class HttpsTransport implements StellantisClient.Transport {
+    @Override public JSONObject request(String method, String url, Map<String, String> headers) throws Exception {
+        Object reply=value(method,url,headers,null);
+        if(!(reply instanceof JSONObject))throw new Exception("Unerwartete Herstellerantwort.");
+        return (JSONObject)reply;
+    }
+    @Override public Object value(String method,String url,Map<String,String> headers,JSONObject body) throws Exception {
+        HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
+        try {
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(30000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestMethod(method);
+            connection.setRequestProperty("User-Agent", "okhttp/4.8.0");
+            for (Map.Entry<String, String> header : headers.entrySet()) connection.setRequestProperty(header.getKey(), header.getValue());
+            if ("POST".equals(method)) {
+                byte[] bytes=body==null?new byte[0]:body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try(java.io.OutputStream output=connection.getOutputStream()){output.write(bytes);}
+            }
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            Object response;
+            try {
+                String text = readLimited(stream);
+                response = text.trim().isEmpty()?new JSONObject():new org.json.JSONTokener(text).nextValue();
+            } catch (Exception e) {
+                if (status < 200 || status >= 300) throw new StellantisClient.ApiException(status, false);
+                throw new Exception("Der Fahrzeughersteller hat eine unlesbare Antwort geliefert.");
+            }
+            if (status < 200 || status >= 300) {
+                String error = response instanceof JSONObject ? ((JSONObject)response).optString("error") : "";
+                String serviceCode=response instanceof JSONObject?((JSONObject)response).optString("code",""):"";
+                throw new StellantisClient.ApiException(status, "invalid_grant".equals(error),serviceCode);
+            }
+            return response;
+        } finally { connection.disconnect(); }
+    }
+    private static String readLimited(InputStream stream) throws Exception {
+        if (stream == null) return "";
+        try (InputStream input = stream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = input.read(buffer)) != -1) {
+                if (output.size() + length > 2 * 1024 * 1024) throw new Exception("Antwort zu groß.");
+                output.write(buffer, 0, length);
+            }
+            return output.toString("UTF-8");
+        }
+    }
+}

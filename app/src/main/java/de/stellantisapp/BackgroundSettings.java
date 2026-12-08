@@ -1,0 +1,24 @@
+package de.stellantisapp;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import org.json.JSONObject;
+
+final class BackgroundSettings {
+    final SharedPreferences prefs;
+    BackgroundSettings(Context context){prefs=context.getSharedPreferences("background_recording",Context.MODE_PRIVATE);}
+    boolean enabled(){return prefs.getBoolean("enabled",false);}
+    int minutes(){int value=prefs.getInt("minutes",15);return value==30||value==60?value:15;}
+    int limit(String id){return Math.max(1,Math.min(100,prefs.getInt("limit_"+id,90)));}
+    boolean automatic(String id){return enabled()&&prefs.getBoolean("auto_"+id,false);}
+    void remember(StellantisClient.Vehicle vehicle){try{prefs.edit().putString("selected",new JSONObject().put("id",vehicle.id).put("vin",vehicle.vin).toString()).apply();}catch(Exception ignored){}}
+    StellantisClient.Vehicle selected(){try{JSONObject value=new JSONObject(prefs.getString("selected",""));return new StellantisClient.Vehicle(value.getString("id"),value.getString("vin"));}catch(Exception ignored){return null;}}
+    boolean selected(String id){StellantisClient.Vehicle value=selected();return value!=null&&value.id.equals(id);}
+    void limit(String id,int value){if(limit(id)==Math.max(1,Math.min(100,value)))return;clearAttempts(prefs.edit().putInt("limit_"+id,Math.max(1,Math.min(100,value))),id).remove("auto_status_"+id).apply();}
+    void automatic(String id,boolean value){clearAttempts(prefs.edit().putBoolean("auto_"+id,value),id).remove("auto_status_"+id).apply();}
+    void resetAttempts(String id){clearAttempts(prefs.edit(),id).apply();}
+    private SharedPreferences.Editor clearAttempts(SharedPreferences.Editor edit,String id){return edit.putLong("attempt_generation_"+id,prefs.getLong("attempt_generation_"+id,0)+1).putBoolean("attempt_"+id,false).remove("attempt_count_"+id).remove("attempt_at_"+id).remove("attempt_due_"+id).remove("attempt_done_"+id).remove("attempt_source_"+id);}
+    String status(String id){return prefs.getString("auto_status_"+id,"");}
+    void status(String id,String text){prefs.edit().putString("auto_status_"+id,text).putLong("auto_time_"+id,System.currentTimeMillis()).apply();}
+    void disable(){SharedPreferences.Editor edit=prefs.edit().putBoolean("enabled",false).putBoolean("monitor_paused",true);for(String key:prefs.getAll().keySet())if(key.startsWith("auto_"))edit.remove(key);edit.apply();}
+}

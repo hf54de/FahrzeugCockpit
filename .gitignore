@@ -1,0 +1,32 @@
+# Local build, IDE and machine state
+.gradle/
+.idea/
+.vscode/
+local.properties
+**/build/
+dist/
+test-repository/
+.local-preparation/
+
+# Local references, diagnostics, previous screenshots and system-repair helpers
+reference/
+docs/
+tools/Repair-CodexSandbox.ps1
+*.log
+**/__pycache__/
+*.py[cod]
+
+# Credentials, signing material and local data
+app/src/main/assets/opel.json
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.db
+*.sqlite
+*.sqlite3

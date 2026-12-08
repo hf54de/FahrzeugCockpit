@@ -1,0 +1,154 @@
+# FahrzeugCockpit
+
+<p align="center">
+  <img src="app/src/main/res/drawable-nodpi/ic_fahrzeugcockpit_logo.png" alt="FahrzeugCockpit logo" width="180">
+</p>
+
+**An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
+
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.13**. The user interface is currently in German.
+
+This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
+
+## Screenshot
+
+<p align="center">
+  <img src="screenshots/overview.png" alt="FahrzeugCockpit overview showing battery level, vehicle information and remote controls" width="330">
+</p>
+
+The screenshot was supplied by the project owner. Values are examples from a particular vehicle; availability varies by vehicle and connected-services subscription.
+
+## Features
+
+- Battery level, estimated range, interior temperature, odometer, last-trip distance and battery health where supplied by the vehicle.
+- Charging connection and charging status.
+- Remote wake-up, charging start/stop, climate start/stop, locking/unlocking, horn and finder lights, subject to vehicle support and service entitlement.
+- Vehicle-side 80% charge-limit switch where supported.
+- Optional variable charge limit with an automatic stop command when fresh vehicle readings meet the selected limit.
+- Battery-history chart with day, custom date range, last week, month, quarter and year views. The last selected view is restored after restarting the app.
+- Continuous step-line chart: the last observed value is carried forward to the next recorded reading. Connecting lines are a display convention, not additional measurements.
+- Optional local background recording and visible minute monitoring while charging.
+- Last reported parking location on an OpenStreetMap view.
+- Cached last-known vehicle values, with timestamps.
+- Local crash-report history and exportable background diagnostics.
+- Multiple vehicles belonging to the same MyOpel account.
+
+## Requirements
+
+- Android 8.0 or later (API 26+).
+- A supported Opel vehicle associated with your own MyOpel account.
+- Connected services enabled for the functions you want to use. Availability can differ between vehicles, countries and subscriptions.
+- An internet connection for new vehicle data and remote commands.
+
+The current application is configured for MyOpel. Support for other Stellantis brands is not claimed.
+
+## Installing a test APK
+
+The project owner currently distributes test APKs directly to selected testers. APK files are not included in the Git source history. If GitHub Releases are added later, obtain APKs only from a release published by this repository's owner.
+
+1. Download the APK supplied by the project owner to your phone.
+2. Open it and allow installation from that download source if Android asks.
+3. Install it over the previous version to retain local data and the saved session. Updates must use the same application ID and signing key.
+4. Open FahrzeugCockpit.
+
+## Sign-in and remote-control setup
+
+1. Choose the country of your MyOpel account and tap **Bei MyOpel anmelden**.
+2. Sign in on the official Opel/Stellantis page in your phone's browser. The app does not receive or store your MyOpel password.
+3. Allow the redirect back to FahrzeugCockpit. If Android asks which app to open, choose FahrzeugCockpit.
+4. When prompted, complete remote-control setup with the SMS code and the remote-control PIN already configured for your account. This PIN is different from your MyOpel password.
+
+Access and refresh tokens and remote-authorization material are stored locally using encryption backed by Android Keystore. They are renewed automatically where possible. If a background fetch establishes that a new MyOpel login is required, the app can show an Android notification; tapping it opens the sign-in screen. Notifications must be permitted for that warning to appear.
+
+A successful sign-in normally survives app restarts and APK updates. Do not uninstall the app merely to install an update.
+
+## Settings and help
+
+The top menu contains **Einstellungen** (Settings) and **Hilfe** (Help). Settings include vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
+
+## Background recording and charging automation
+
+Background recording is **off by default**. When enabled in Settings, normal background requests are scheduled at a selectable interval of 15, 30 or 60 minutes. Android controls when these requests actually run, especially while the phone is idle. Exact intervals and gap-free recording are not guaranteed.
+
+The Android energy-settings link reports available platform restrictions and opens system settings. Allow background activity or an appropriate battery-optimization exception if needed; option names differ by device. This still does not guarantee exact scheduling.
+
+When charging is detected in the open app, a foreground service can monitor approximately once a minute with a visible notification. If a normal background request first detects charging, a notification can ask you to open the app to start minute monitoring. The monitoring session is limited to five hours or an earlier Android timeout. Android can delay or stop it. A powered-off phone, force-stopped app or missing connectivity cannot perform a timely stop.
+
+The **variable automatic charge limit** is separate from the vehicle's own 80% limit. It requires background recording and remote-control setup. A stop decision uses fresh, dated charging data rather than cached dashboard values. For a failed or unconfirmed automatic stop, up to three attempts in total are permitted, with at least one minute between attempts and a new vehicle-data request before a retry. The attempt counter is persisted. A confirmed stop ends retries; after the final unsuccessful attempt a notification asks you to check the vehicle manually. Platform restrictions may delay retries.
+
+The phone-based automatic stop is not a guaranteed vehicle-side limit. Delayed readings or commands can cause the requested level to be exceeded. During testing, check the actual vehicle and charging result.
+
+## Battery history
+
+Tap the date below the chart to select a period. Rolling presets end at the current day when reopened; explicitly chosen dates remain fixed. Only readings collected by this app are available. No history is imported from Home Assistant.
+
+**Batterieverlauf löschen** below the chart deletes the entire saved battery history for the selected vehicle after confirmation, regardless of the period currently displayed. Subsequent readings continue to be recorded.
+
+## Feedback and diagnostics
+
+When reporting a problem, include:
+
+- App version, phone/Android version and the affected function.
+- What you expected, what happened and approximately when.
+- Whether the app was open, backgrounded or the screen was off.
+- If useful, an exported report from **Einstellungen → Fehlerbericht** or **Einstellungen → Hintergrundprotokoll**.
+
+Reports can be shared or saved as text files in Downloads. Crash history keeps up to ten reports. Background diagnostics keep up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
+
+Vehicle readings and history are stored on the phone. This project does not operate a separate login or telemetry server. Vehicle data and vehicle images are retrieved from the manufacturer; map tiles are loaded from OpenStreetMap.
+
+## Building from source
+
+The project uses native Android/Java with Java 11 source compatibility, compile/target SDK 37, Android Gradle Plugin 9.5.3 and the Gradle 9.6.0 wrapper. It has been built using Android Studio's bundled JBR.
+
+1. Clone this repository and open it in a compatible Android Studio installation.
+2. Install Android SDK Platform 37 and the build tools requested by the project. Set your Android SDK location through Android Studio or an ignored `local.properties` file.
+3. Copy `app/src/main/assets/opel.example.json` to `app/src/main/assets/opel.json`.
+4. Replace the client-configuration placeholders with the appropriate configuration for a client you are authorized to use. The example is not a working credential set. Keep the populated `opel.json` out of Git.
+5. Build the debug APK.
+
+Windows PowerShell, with the normal Android Studio installation path:
+
+```powershell
+Copy-Item app/src/main/assets/opel.example.json app/src/main/assets/opel.json
+# Edit the copied file before building.
+.\build.ps1 -ApkOnly
+```
+
+The script uses Android Studio's JBR at `C:\Program Files\Android\Android Studio\jbr` and the SDK under the current user's local application-data directory. Adjust these local paths if your installation differs. For a warmed local cache, `-Offline` is available. The first dependency download requires network access.
+
+Alternatively, with a compatible JDK and Android SDK configured:
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`. The PowerShell script also copies a versioned APK into the ignored `dist` directory.
+
+Debug builds signed by another developer will generally not update an APK signed by the project owner. A signing key is not included in this repository.
+
+### Tests
+
+```powershell
+.\build.ps1 -ApkOnly -AuthTests
+.\build.ps1 -ApkOnly -AutomationTests
+.\build.ps1 -ApkOnly -HistoryTests
+```
+
+These switches run the selected local JVM tests and build an APK. Instrumentation tests are in `app/src/androidTest` and need an isolated test device or emulator. Optional test-only dependencies can be prepared with `prepare-test-dependencies.ps1`; downloaded artifacts go into the ignored `test-repository` directory.
+
+Do not run real-account device experiments as part of unattended test automation.
+
+## Updating this repository from Windows
+
+Double-click **`Repository-aktualisieren.bat`** in the project folder. It uses Git for Windows and the existing GitHub sign-in, stages the listed project paths, checks for excluded local files and credential-like material, asks you to enter a commit description, commits changed files using that exact text and pushes to `main`. A blank description cancels the update. The window stays open so you can read the result. It also retries pushing an existing local commit if the previous upload failed.
+
+This updates source files and approved screenshots; it does not upload APKs, local diagnostics, the populated API configuration or signing keys. It does not force-push or automatically merge remote changes. If GitHub has newer changes, it stops so they can be reviewed and integrated first. Additional root-level files must be added explicitly to the publisher's path list. A local validation-only run is available with `./tools/Publish-Repository.ps1 -CheckOnly`; it stages and checks files but creates no commit and performs no upload.
+
+## Credits and licensing
+
+Parts of the authentication and vehicle integration are based on [HomeAssistant – Stellantis Vehicles](https://github.com/andreadegiovine/homeassistant-stellantis-vehicles) by andreadegiovine and contributors. Its MIT notice is preserved in `licenses/stellantis-integration-MIT.txt` and bundled in the app.
+
+Test-only JSON-java code carries the notice in `licenses/JSON-java-LICENSE.txt`. Maps use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Manufacturer-provided data, images and marks retain their respective rights.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). A project-wide license for the original FahrzeugCockpit code has not yet been selected; the third-party notices above continue to apply to their respective components.

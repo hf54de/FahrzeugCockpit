@@ -1,0 +1,202 @@
+{
+  "oauth_url": "https://idpcvs.opel.com",
+  "realm": "clientsB2COpel",
+  "scheme": "mymopsdk",
+  "configs": {
+    "AT": {
+      "locale": "de-AT",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "BE": {
+      "locale": "fr-BE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "BG": {
+      "locale": "bg-BG",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "CH": {
+      "locale": "fr-CH",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "CZ": {
+      "locale": "cs-CZ",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "DE": {
+      "locale": "de-DE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "DK": {
+      "locale": "da-DK",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "EE": {
+      "locale": "et-EE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "ES": {
+      "locale": "es-ES",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "FI": {
+      "locale": "fi-FI",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "FR": {
+      "locale": "fr-FR",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "GF": {
+      "locale": "fr-GF",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "GP": {
+      "locale": "fr-GP",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "GR": {
+      "locale": "el-GR",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "HR": {
+      "locale": "hr-HR",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "HU": {
+      "locale": "hu-HU",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "IE": {
+      "locale": "en-IE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "IS": {
+      "locale": "en-IS",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "IT": {
+      "locale": "it-IT",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "JP": {
+      "locale": "ja-JP",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "LT": {
+      "locale": "lt-LT",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "LU": {
+      "locale": "fr-LU",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "LV": {
+      "locale": "lv-LV",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "MQ": {
+      "locale": "fr-MQ",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "MT": {
+      "locale": "en-MT",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "NL": {
+      "locale": "nl-NL",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "NO": {
+      "locale": "nb-NO",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "NZ": {
+      "locale": "en-NZ",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "PL": {
+      "locale": "pl-PL",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "PT": {
+      "locale": "pt-PT",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "RE": {
+      "locale": "fr-RE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "RO": {
+      "locale": "ro-RO",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "RU": {
+      "locale": "ru-RU",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "SE": {
+      "locale": "sv-SE",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "SG": {
+      "locale": "en-SG",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "SI": {
+      "locale": "sl-SI",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "SK": {
+      "locale": "sk-SK",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "TR": {
+      "locale": "tr-TR",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    },
+    "TW": {
+      "locale": "zh-TW",
+      "client_id": "YOUR_CLIENT_ID",
+      "client_secret": "YOUR_CLIENT_SECRET"
+    }
+  }
+}
