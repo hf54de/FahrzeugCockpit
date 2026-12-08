@@ -19,8 +19,29 @@ try {
     if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') { throw 'Bitte zuerst auf den Hauptzweig main wechseln.' }
     if ((Test-Path -LiteralPath '.git/rebase-merge') -or (Test-Path -LiteralPath '.git/rebase-apply') -or (Test-Path -LiteralPath '.git/MERGE_HEAD')) { throw 'Es ist noch ein Merge oder Rebase offen. Bitte zuerst abschliessen.' }
 
+    # Refresh the single downloadable APK from the matching local build, without rebuilding.
+    $apkDirectory = Join-Path $projectPath 'APK'
+    $repositoryApk = Join-Path $apkDirectory 'FahrzeugCockpit.apk'
+    $metadataPath = Join-Path $projectPath 'app/build/outputs/apk/debug/output-metadata.json'
+    if (Test-Path -LiteralPath $metadataPath) {
+        $metadata = Get-Content -LiteralPath $metadataPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($metadata.applicationId -ne 'de.stellantisapp' -or @($metadata.elements).Count -ne 1) { throw 'Die lokalen APK-Metadaten passen nicht zu FahrzeugCockpit.' }
+        $element = @($metadata.elements)[0]
+        $gradleText = Get-Content -LiteralPath 'app/build.gradle.kts' -Raw -Encoding UTF8
+        $versionMatch = [regex]::Match($gradleText, 'versionName\s*=\s*"([^"]+)"')
+        if (-not $versionMatch.Success -or $versionMatch.Groups[1].Value -ne [string]$element.versionName) { throw 'Die APK-Version passt nicht zum Projekt. Bitte zuerst eine aktuelle APK bauen.' }
+        $buildDirectory = Split-Path -Parent $metadataPath
+        $buildRoot = [IO.Path]::GetFullPath($buildDirectory) + [IO.Path]::DirectorySeparatorChar
+        $builtApk = [IO.Path]::GetFullPath((Join-Path $buildDirectory ([string]$element.outputFile)))
+        if (-not $builtApk.StartsWith($buildRoot, [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetExtension($builtApk) -ne '.apk' -or -not (Test-Path -LiteralPath $builtApk)) { throw 'Die erwartete lokale APK wurde nicht gefunden.' }
+        if (-not (Test-Path -LiteralPath $apkDirectory)) { New-Item -ItemType Directory -Path $apkDirectory | Out-Null }
+        $same = (Test-Path -LiteralPath $repositoryApk) -and ((Get-FileHash -LiteralPath $repositoryApk -Algorithm SHA256).Hash -eq (Get-FileHash -LiteralPath $builtApk -Algorithm SHA256).Hash)
+        if (-not $same) { Copy-Item -LiteralPath $builtApk -Destination $repositoryApk -Force }
+        Write-Host ('APK fuer den Upload: FahrzeugCockpit ' + [string]$element.versionName)
+    } elseif (-not (Test-Path -LiteralPath $repositoryApk)) { throw 'Noch keine APK vorhanden. Bitte zuerst eine APK bauen oder bereitstellen.' }
+
     # Only the project paths below are staged. Local diagnostics and configuration remain ignored.
-    $paths = @('.gitignore', '.gitattributes', 'README.md', 'THIRD_PARTY_NOTICES.md', 'Repository-aktualisieren.bat', 'screenshots', 'app', 'gradle', 'gradlew', 'gradlew.bat', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', 'build.ps1', 'prepare-test-dependencies.ps1', 'test-libs', 'licenses', 'tools/device_tests.py', 'tools/session_lifecycle_tests.py', 'tools/Publish-Repository.ps1')
+    $paths = @('.gitignore', '.gitattributes', 'README.md', 'COPYRIGHT.md', 'THIRD_PARTY_NOTICES.md', 'Repository-aktualisieren.bat', 'screenshots', 'APK', 'app', 'gradle', 'gradlew', 'gradlew.bat', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', 'build.ps1', 'prepare-test-dependencies.ps1', 'test-libs', 'licenses', 'tools/device_tests.py', 'tools/session_lifecycle_tests.py', 'tools/Publish-Repository.ps1')
     Write-Host "1. Projektdateien vorbereiten und pruefen ..."
     Invoke-ProjectGit add -- @paths
 
@@ -29,7 +50,7 @@ try {
     $tracked = @(& git -c core.quotepath=false ls-files)
     if ($LASTEXITCODE -ne 0) { throw 'Die Dateiliste konnte nicht gelesen werden.' }
     $forbidden = '(^|/)(build|\.gradle|\.idea|\.vscode|docs|dist|reference|test-repository|\.local-preparation|__pycache__)/|(^|/)local\.properties$|(^|/)\.env($|\.)|\.(log|jks|keystore|p12|pfx|pem|key|db|sqlite|sqlite3|pyc)$|^app/src/main/assets/opel\.json$|^tools/Repair-CodexSandbox\.ps1$'
-    foreach ($relative in $tracked) { if ($relative -match $forbidden) { throw ('Ausgeschlossene lokale Datei in Git gefunden: ' + $relative) } }
+    foreach ($relative in $tracked) { if (($relative -match '\.apk$' -and $relative -ne 'APK/FahrzeugCockpit.apk') -or $relative -match $forbidden) { throw ('Ausgeschlossene lokale Datei in Git gefunden: ' + $relative) } }
 
     $sensitiveValues = New-Object 'System.Collections.Generic.List[string]'
     $configPath = Join-Path $projectPath 'app/src/main/assets/opel.json'
@@ -44,7 +65,7 @@ try {
     }
     # Examine the staged blob, not a possibly different working copy. Never print its contents.
     foreach ($relative in $tracked) {
-        if ($relative -match '\.(png|jar|aar)$') { continue }
+        if ($relative -match '\.(png|jar|aar|apk)$') { continue }
         $blob = (& git show (':' + $relative)) -join "`n"
         if ($LASTEXITCODE -ne 0) { throw ('Dateipruefung fehlgeschlagen: ' + $relative) }
         foreach ($value in $sensitiveValues) { if ($blob.IndexOf($value, [StringComparison]::Ordinal) -ge 0) { throw ('API-Konfigurationswert in einer Git-Datei gefunden: ' + $relative) } }

@@ -30,3 +30,7 @@ app/src/main/assets/opel.json
 *.db
 *.sqlite
 *.sqlite3
+
+# Only the designated installable APK is included in the repository.
+*.apk
+!/APK/FahrzeugCockpit.apk

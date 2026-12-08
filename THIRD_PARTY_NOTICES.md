@@ -21,4 +21,6 @@ Opel/Stellantis vehicle data, images and trademarks retain their respective righ
 
 ## Original project code
 
+Copyright © 2026 hf54de. This notice applies to original contributions by hf54de; third-party notices remain applicable to their respective components.
+
 No additional project-wide license grant for original FahrzeugCockpit code is made by this notice. A project-wide license has not yet been selected. Third-party license notices must be retained for their respective components.

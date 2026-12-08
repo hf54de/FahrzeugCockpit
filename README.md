@@ -1,5 +1,7 @@
 # FahrzeugCockpit
 
+Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
+
 <p align="center">
   <img src="app/src/main/res/drawable-nodpi/ic_fahrzeugcockpit_logo.png" alt="FahrzeugCockpit logo" width="180">
 </p>
@@ -9,6 +11,12 @@
 FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.13**. The user interface is currently in German.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
+
+## APK download
+
+**[Download FahrzeugCockpit.apk](https://github.com/hf54de/FahrzeugCockpit/raw/refs/heads/main/APK/FahrzeugCockpit.apk)**
+
+The ready-to-install Android test app is stored directly in the [APK folder](APK). No separate GitHub Release is required. While this repository is private, downloads require an account with access to it.
 
 ## Screenshot
 
@@ -44,9 +52,9 @@ The current application is configured for MyOpel. Support for other Stellantis b
 
 ## Installing a test APK
 
-The project owner currently distributes test APKs directly to selected testers. APK files are not included in the Git source history. If GitHub Releases are added later, obtain APKs only from a release published by this repository's owner.
+Download the ready-to-install test APK from the link above or from the `APK` folder. This is the app supplied by the project owner; you do not need to build the source code.
 
-1. Download the APK supplied by the project owner to your phone.
+1. Download `APK/FahrzeugCockpit.apk` to your phone using the download link above.
 2. Open it and allow installation from that download source if Android asks.
 3. Install it over the previous version to retain local data and the saved session. Updates must use the same application ID and signing key.
 4. Open FahrzeugCockpit.
@@ -143,7 +151,7 @@ Do not run real-account device experiments as part of unattended test automation
 
 Double-click **`Repository-aktualisieren.bat`** in the project folder. It uses Git for Windows and the existing GitHub sign-in, stages the listed project paths, checks for excluded local files and credential-like material, asks you to enter a commit description, commits changed files using that exact text and pushes to `main`. A blank description cancels the update. The window stays open so you can read the result. It also retries pushing an existing local commit if the previous upload failed.
 
-This updates source files and approved screenshots; it does not upload APKs, local diagnostics, the populated API configuration or signing keys. It does not force-push or automatically merge remote changes. If GitHub has newer changes, it stops so they can be reviewed and integrated first. Additional root-level files must be added explicitly to the publisher's path list. A local validation-only run is available with `./tools/Publish-Repository.ps1 -CheckOnly`; it stages and checks files but creates no commit and performs no upload.
+This updates source files, approved screenshots and `APK/FahrzeugCockpit.apk`. When local build metadata and the matching build output are available, the script refreshes that APK before uploading. It does not build the app automatically. If there is no local build, an existing repository APK is retained. Other APK files, local diagnostics, the populated API configuration and signing keys remain excluded. It does not force-push or automatically merge remote changes. If GitHub has newer changes, it stops so they can be reviewed and integrated first. Additional root-level files must be added explicitly to the publisher's path list. A local validation-only run is available with `./tools/Publish-Repository.ps1 -CheckOnly`; it stages and checks files but creates no commit and performs no upload.
 
 ## Credits and licensing
 
