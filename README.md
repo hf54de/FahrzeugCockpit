@@ -1,5 +1,87 @@
 # FahrzeugCockpit
 
+## Deutsch
+
+**Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
+
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.13**, die Bedienoberfläche ist deutsch.
+
+Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
+
+[Zum englischen Teil / English documentation](#english)
+
+### APK herunterladen und installieren
+
+**[FahrzeugCockpit.apk herunterladen](https://github.com/hf54de/FahrzeugCockpit/raw/refs/heads/main/APK/FahrzeugCockpit.apk)**
+
+1. Die APK auf dem Android-Handy herunterladen und unter **Downloads** öffnen.
+2. Falls Android danach fragt, die Installation aus dieser Quelle für den verwendeten Browser oder Dateimanager erlauben.
+3. **Installieren** wählen und die App öffnen. Die Quellenfreigabe kann anschließend wieder ausgeschaltet werden.
+4. Bei einem Update über die vorhandene Version installieren, **nicht vorher deinstallieren**. Bei gleicher App-Kennung und Signatur bleiben Anmeldung, Einstellungen und gespeicherte Daten erhalten.
+
+Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quellcode nicht selbst gebaut werden.
+
+### Funktionen
+
+- Ladestand, Reichweite, Innenraumtemperatur, Kilometerstand, letzte Fahrt und Batteriegesundheit (SOH), soweit vom Fahrzeug geliefert.
+- Ladeanschluss und Ladestatus sowie Fernbefehle für Aufwecken, Laden, Klimatisierung, Ver- und Entriegeln, Hupe und Finder-Licht – abhängig von Fahrzeug und freigeschalteten Diensten.
+- Fahrzeugseitige **80-%-Ladegrenze**, soweit unterstützt.
+- Optionales **variables Ladelimit** mit automatischem Ladestopp über das Handy.
+- Optionaler lokaler **Batterieverlauf** mit Tagesansicht, frei wählbarem Zeitraum und Vorgaben für Woche, Monat, Quartal und Jahr. Der zuletzt gewählte Zeitraum bleibt gespeichert.
+- Sofortige Anzeige der zuletzt gespeicherten Fahrzeugwerte mit Zeitstempeln sowie eine Karte des zuletzt gemeldeten Standorts.
+- Lokale Fehlerberichte und exportierbare Hintergrundprotokolle.
+
+Das Fahrzeugbild wird anhand der FIN aus den Herstellerdiensten geladen und nicht mit der APK mitgeliefert. Nicht jedes Fahrzeug stellt sämtliche Werte und Funktionen bereit.
+
+### Voraussetzungen und Anmeldung
+
+Benötigt werden **Android 8.0 oder neuer**, ein unterstütztes Opel-Fahrzeug im eigenen **MyOpel-Konto**, die für die gewünschten Funktionen aktivierten Connected Services sowie eine Internetverbindung. Das Fahrzeug benötigt eine funktionierende Mobilfunkverbindung; Baujahr und Erstzulassung allein sind keine sichere Kompatibilitätsangabe. Verfügbare Dienste und Vertragslaufzeiten lassen sich im [Opel Connect Store](https://connect.opel.de/) für das jeweilige Fahrzeug prüfen.
+
+Ohne Anmeldung zeigt FahrzeugCockpit eine Anmeldeseite mit Länderauswahl und der Schaltfläche **Bei MyOpel anmelden**. Fahrzeugbild, Fahrzeugdaten und Steuerungskacheln erscheinen nach der Anmeldung.
+
+1. Das Land des MyOpel-Kontos auswählen und **Bei MyOpel anmelden** antippen.
+2. Auf der offiziellen Opel-/Stellantis-Seite im Handy-Browser anmelden. FahrzeugCockpit erhält und speichert das MyOpel-Passwort nicht.
+3. Zur App zurückkehren; bei einer Rückfrage von Android **FahrzeugCockpit** für die Rückleitung auswählen.
+4. Die Fernsteuerung bei Bedarf mit SMS-Code und der bereits vorhandenen Fernsteuerungs-PIN einrichten. Über **Später fortsetzen** kann dieser Schritt verschoben werden.
+
+Wie bei MyOpel wird die Fernsteuerung separat freigeschaltet. Sie muss bei der Anmeldung nicht aktiviert werden und kann später eingerichtet werden. Die Ladeüberwachung ist ebenfalls optional. Hintergrundabfragen lassen sich vollständig deaktivieren oder mit einem wählbaren Intervall von **15, 30 oder 60 Minuten** nutzen. Ohne Hintergrundabfragen werden Daten weiterhin beim Öffnen und während der Nutzung der App aktualisiert; Herunterziehen stößt eine zusätzliche Aktualisierung an.
+
+Zugangs- und Erneuerungstokens sowie Freigabedaten für die Fernsteuerung werden lokal mit Android-Keystore-gestützter Verschlüsselung gespeichert. Die Anmeldung bleibt normalerweise bei Neustarts und Updates erhalten. Ist eine erneute Anmeldung erforderlich, kann die App darauf auch per Android-Benachrichtigung hinweisen, sofern Benachrichtigungen erlaubt sind.
+
+### Hintergrundaufzeichnung und Ladeüberwachung
+
+Die Hintergrundaufzeichnung ist **standardmäßig ausgeschaltet**. Sie kann unter **Einstellungen** aktiviert werden. Android kann Abrufe verzögern oder unterbinden; ein exaktes Intervall und eine lückenlose Aufzeichnung sind nicht garantiert. Die Hilfe enthält Hinweise zu den Energieeinstellungen des Handys.
+
+Während des Ladens kann eine Minutenüberwachung mit sichtbarer Android-Benachrichtigung laufen. Sie endet spätestens nach fünf Stunden oder früher durch Android. Erkennt erst ein normaler Hintergrundabruf einen Ladevorgang, kann eine Benachrichtigung zum Öffnen der App und Starten der Minutenüberwachung auffordern.
+
+Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Fernsteuerung. Es ist von der fahrzeugseitigen 80-%-Grenze getrennt: Beim Erreichen des Zielwerts sendet das Handy anhand frischer Fahrzeugdaten einen Ladestopp. Bei fehlgeschlagenem oder unbestätigtem Stopp sind insgesamt bis zu drei Versuche mit mindestens einer Minute Abstand und erneuter Datenprüfung vorgesehen. Android kann auch diese Wiederholungen verzögern.
+
+**Der handybasierte Ladestopp ist keine garantierte Ladebegrenzung im Fahrzeug.** Verspätete Werte oder Befehle können zu einer Überschreitung führen. Bei ausgeschaltetem Handy, erzwungenem Beenden oder fehlender Verbindung kann kein rechtzeitiger Stopp erfolgen. Das Ladeergebnis sollte während der Testphase kontrolliert werden.
+
+### Batterieverlauf, Hilfe und Fehlerberichte
+
+Die durchgezogene Stufenlinie verbindet vorhandene Messwerte: Der letzte erfasste Wert wird bis zum nächsten Messpunkt waagerecht weitergeführt. Diese Verbindung stellt keine zusätzlichen Messungen dar. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
+
+**Batterieverlauf löschen** unter der Grafik löscht nach einer Sicherheitsabfrage den gesamten gespeicherten Verlauf des ausgewählten Fahrzeugs, unabhängig vom angezeigten Zeitraum. Neue Messungen werden anschließend wieder gespeichert.
+
+Das Drei-Punkte-Menü enthält **Einstellungen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Fehlerbericht und Lizenzhinweise. Fehlerberichte und Hintergrundprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
+
+### Abhängigkeit von den Herstellerdiensten
+
+FahrzeugCockpit ist wie MyOpel auf eine funktionierende Internetverbindung und die Verfügbarkeit der Stellantis-Dienste angewiesen. Störungen oder Verzögerungen dieser Dienste können Fahrzeugdaten und Fernbefehle beeinträchtigen. Die App schaltet keine zusätzlichen Herstellerberechtigungen frei und kann eine fehlende Fahrzeugverbindung nicht ersetzen.
+
+Fahrzeugwerte und Verlauf werden lokal auf dem Handy gespeichert. Dieses Projekt betreibt keinen eigenen Anmelde- oder Telemetrieserver. Fahrzeugdaten und Fahrzeugbilder kommen vom Hersteller, Kartenkacheln von OpenStreetMap.
+
+### Testprojekt, Urheberrecht und Lizenzen
+
+FahrzeugCockpit ist kein offizielles Produkt von Opel oder Stellantis und wird von diesen nicht unterstützt oder empfohlen. **Die Nutzung dieser Testversion erfolgt auf eigene Verantwortung und eigenes Risiko.**
+
+Teile der Anbindung basieren auf [HomeAssistant – Stellantis Vehicles](https://github.com/andreadegiovine/homeassistant-stellantis-vehicles). Dessen MIT-Lizenzhinweise bleiben erhalten. Für den eigenen FahrzeugCockpit-Code wurde noch keine projektweite Lizenz festgelegt. Weitere Angaben stehen in [COPYRIGHT.md](COPYRIGHT.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und im englischen Teil unten; dort sind auch Build-Anleitung und Repository-Aktualisierung beschrieben.
+
+---
+
+## English
+
 Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 <p align="center">
