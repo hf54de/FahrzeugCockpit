@@ -18,7 +18,7 @@ final class BackgroundSettings {
     void automatic(String id,boolean value){clearAttempts(prefs.edit().putBoolean("auto_"+id,value),id).remove("auto_status_"+id).apply();}
     void resetAttempts(String id){clearAttempts(prefs.edit(),id).apply();}
     private SharedPreferences.Editor clearAttempts(SharedPreferences.Editor edit,String id){return edit.putLong("attempt_generation_"+id,prefs.getLong("attempt_generation_"+id,0)+1).putBoolean("attempt_"+id,false).remove("attempt_count_"+id).remove("attempt_at_"+id).remove("attempt_due_"+id).remove("attempt_done_"+id).remove("attempt_source_"+id);}
-    String status(String id){return prefs.getString("auto_status_"+id,"");}
+    String status(String id){return AppText.savedStatus(prefs.getString("auto_status_"+id,""));}
     void status(String id,String text){prefs.edit().putString("auto_status_"+id,text).putLong("auto_time_"+id,System.currentTimeMillis()).apply();}
     void disable(){SharedPreferences.Editor edit=prefs.edit().putBoolean("enabled",false).putBoolean("monitor_paused",true);for(String key:prefs.getAll().keySet())if(key.startsWith("auto_"))edit.remove(key);edit.apply();}
 }

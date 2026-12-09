@@ -13,6 +13,6 @@ final class BackgroundJobs {
         long period=settings.minutes()*60000L;JobInfo existing=scheduler.getPendingJob(ID);
         if(existing!=null&&existing.getIntervalMillis()==period)return;
         JobInfo job=new JobInfo.Builder(ID,new ComponentName(context,BackgroundPollJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(period).setPersisted(true).build();
-        if(scheduler.schedule(job)!=JobScheduler.RESULT_SUCCESS)throw new IllegalStateException("Hintergrundabrufe konnten nicht geplant werden.");
+        if(scheduler.schedule(job)!=JobScheduler.RESULT_SUCCESS)throw new IllegalStateException(AppText.text("Hintergrundabrufe konnten nicht geplant werden."));
     }
 }

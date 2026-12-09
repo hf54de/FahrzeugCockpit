@@ -20,7 +20,7 @@ final class RemoteEventConnection implements AutoCloseable {
     }
     boolean active(){return !closed&&thread.isAlive();}
     private void run(Consumer<JSONObject> event,Consumer<String> status){
-        status.accept("Live-Verbindung wird aufgebaut.");
+        status.accept(AppText.text("Live-Verbindung wird aufgebaut."));
         try(Socket tcp=new Socket()){
             socket=tcp;if(closed)return;tcp.connect(new InetSocketAddress("mwa.mpsa.com",8885),15000);
             try(SSLSocket tls=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(tcp,"mwa.mpsa.com",8885,true)){
@@ -32,12 +32,12 @@ final class RemoteEventConnection implements AutoCloseable {
                 tls.setSoTimeout(1500);long lastPing=System.currentTimeMillis();boolean receivedState=false;
                 while(!closed){
                     RemoteMqtt.Frame frame=RemoteMqtt.read(input);
-                    if(frame!=null&&frame.type==9){if(frame.payload.length<3||(frame.payload[2]&255)==128){status.accept("Live-Status wurde vom Fahrzeughersteller nicht freigegeben.");return;}status.accept(receivedState?"Verbunden; Fahrzeugstatus empfangen.":"Verbunden; warte auf neue Fahrzeugmeldung.");}
+                    if(frame!=null&&frame.type==9){if(frame.payload.length<3||(frame.payload[2]&255)==128){status.accept(AppText.text("Live-Status wurde vom Fahrzeughersteller nicht freigegeben."));return;}status.accept(receivedState?AppText.text("Verbunden; Fahrzeugstatus empfangen."):AppText.text("Verbunden; warte auf neue Fahrzeugmeldung."));}
                     if(frame!=null&&frame.type==3){JSONObject payload=RemoteMqtt.published(frame);if(payload!=null&&vehicle.equalsIgnoreCase(payload.optString("vin"))){receivedState=true;event.accept(payload);}}
                     if(System.currentTimeMillis()-lastPing>30000){RemoteMqtt.packet(output,0xc0,new byte[0]);lastPing=System.currentTimeMillis();}
                 }
             }
-        }catch(Exception error){if(!closed)status.accept("Live-Status: "+ConnectionFailure.describe(error));}finally{socket=null;}
+        }catch(Exception error){if(!closed)status.accept(AppText.text("Live-Status: ")+ConnectionFailure.describe(error));}finally{socket=null;}
     }
     static void closeOffThread(Socket current){
         if(current!=null)CLOSER.execute(()->{try{current.close();}catch(Exception ignored){}});

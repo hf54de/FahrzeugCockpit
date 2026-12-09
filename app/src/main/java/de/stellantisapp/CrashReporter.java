@@ -22,15 +22,15 @@ final class CrashReporter {
         Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread,error)->{
             try{
-                StringBuilder report=new StringBuilder("FahrzeugCockpit – Fehlerbericht\nApp-Version: "+version+"\nZeit: ");
-                report.append(java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss.SSS"))).append("\nThread: ").append("main".equals(thread.getName())?"Oberfläche":"Hintergrund");
+                StringBuilder report=new StringBuilder(AppText.text("FahrzeugCockpit – Fehlerbericht\nApp-Version: ")+version+"\nZeit: ");
+                report.append(java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss.SSS"))).append("\nThread: ").append("main".equals(thread.getName())?AppText.text("Oberfläche"):AppText.text("Hintergrund"));
                 Throwable cause=error;
                 for(int depth=0;cause!=null&&depth<8;depth++){
                     report.append("\n\n").append(cause.getClass().getName());StackTraceElement[] frames=cause.getStackTrace();
                     for(int i=0;i<Math.min(128,frames.length);i++)report.append("\n  ").append(frames[i].toString());
-                    if(frames.length>128)report.append("\n  … weitere ").append(frames.length-128).append(" Codepositionen ausgelassen.");
+                    if(frames.length>128)report.append(AppText.text("\n  … weitere ")).append(frames.length-128).append(AppText.text(" Codepositionen ausgelassen."));
                     Throwable next=cause.getCause();if(next==cause)break;cause=next;
-                    if(depth==7&&cause!=null)report.append("\nWeitere Ursachen wegen Größenbegrenzung ausgelassen.");
+                    if(depth==7&&cause!=null)report.append(AppText.text("\nWeitere Ursachen wegen Größenbegrenzung ausgelassen."));
                 }
                 save(app,report.toString());
             }catch(Throwable ignored){}
@@ -47,7 +47,7 @@ final class CrashReporter {
         return reports.isEmpty()?"":exportText(context,reports.get(0));
     }
     private static String exportText(Context context,String report){
-        if(CrashReportHistory.line(report,"App-Version:").isEmpty())return "Aktuell installierte App-Version: "+AppVersion.name(context)+"\nVersion beim Fehler: nicht gespeichert (älterer Bericht).\n\n"+report;
+        if(CrashReportHistory.line(report,"App-Version:").isEmpty())return AppText.text("Aktuell installierte App-Version: ")+AppVersion.name(context)+AppText.text("\nVersion beim Fehler: nicht gespeichert (älterer Bericht).\n\n")+report;
         return report;
     }
     private static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
@@ -71,29 +71,29 @@ final class CrashReporter {
     static void show(Context context){
         SharedPreferences prefs=context.getSharedPreferences("crash_report",0);List<String> reports=CrashReportHistory.read(prefs.getString("history",""),prefs.getString("last",""));
         LinearLayout panel=column(context);panel.setPadding(dp(context,16),dp(context,12),dp(context,16),dp(context,4));
-        panel.addView(label(context,"Fehlerberichte ("+reports.size()+")",20,true));
-        TextView explanation=label(context,"Neueste zuerst · bis zu zehn Berichte · zum Öffnen antippen",12,false);explanation.setPadding(0,dp(context,8),0,dp(context,12));panel.addView(explanation);
+        panel.addView(label(context,AppText.text("Fehlerberichte (")+reports.size()+")",20,true));
+        TextView explanation=label(context,AppText.text("Neueste zuerst · bis zu zehn Berichte · zum Öffnen antippen"),12,false);explanation.setPadding(0,dp(context,8),0,dp(context,12));panel.addView(explanation);
         ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);LinearLayout items=column(context);scroll.addView(items);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(reports.isEmpty())items.addView(label(context,"Noch kein Fehlerbericht gespeichert.",15,false));
+        if(reports.isEmpty())items.addView(label(context,AppText.text("Noch kein Fehlerbericht gespeichert."),15,false));
         for(String report:reports){
             LinearLayout item=column(context);item.setPadding(dp(context,8),dp(context,12),dp(context,8),dp(context,12));
             String time=CrashReportHistory.line(report,"Zeit:");String version=CrashReportHistory.line(report,"App-Version:");
-            item.addView(label(context,time.isEmpty()?"Zeitpunkt nicht gespeichert":time,17,true));
-            TextView subtitle=label(context,version.isEmpty()?"App-Version beim Fehler: nicht gespeichert":"App-Version: "+version,13,false);subtitle.setPadding(0,dp(context,6),0,dp(context,4));item.addView(subtitle);
+            item.addView(label(context,time.isEmpty()?AppText.text("Zeitpunkt nicht gespeichert"):time,17,true));
+            TextView subtitle=label(context,version.isEmpty()?AppText.text("App-Version beim Fehler: nicht gespeichert"):AppText.text("App-Version: ")+version,13,false);subtitle.setPadding(0,dp(context,6),0,dp(context,4));item.addView(subtitle);
             items.addView(item,new LinearLayout.LayoutParams(-1,-2));item.setOnClickListener(v->showReport(context,report));TouchFeedback.apply(item);divider(context,items);
         }
-        divider(context,panel);Dialog dialog=dialog(context,panel);panel.addView(action(context,"Schließen",dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);
+        divider(context,panel);Dialog dialog=dialog(context,panel);panel.addView(action(context,AppText.text("Schließen"),dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);
     }
     private static void showReport(Context context,String raw){
         String report=exportText(context,raw),time=CrashReportHistory.line(raw,"Zeit:"),version=CrashReportHistory.line(raw,"App-Version:");
         LinearLayout panel=column(context);panel.setPadding(dp(context,16),dp(context,12),dp(context,16),dp(context,4));
-        panel.addView(label(context,time.isEmpty()?"Fehlerbericht":time,18,true));
-        TextView subtitle=label(context,version.isEmpty()?"App-Version beim Fehler: nicht gespeichert":"App-Version: "+version,13,false);subtitle.setPadding(0,dp(context,6),0,dp(context,8));panel.addView(subtitle);divider(context,panel);
+        panel.addView(label(context,time.isEmpty()?AppText.text("Fehlerbericht"):time,18,true));
+        TextView subtitle=label(context,version.isEmpty()?AppText.text("App-Version beim Fehler: nicht gespeichert"):AppText.text("App-Version: ")+version,13,false);subtitle.setPadding(0,dp(context,6),0,dp(context,8));panel.addView(subtitle);divider(context,panel);
         ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);TextView text=label(context,report,13,false);text.setTextIsSelectable(true);text.setPadding(0,0,0,dp(context,12));scroll.addView(text);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         divider(context,panel);LinearLayout actions=new LinearLayout(context);
-        TextView copy=action(context,"Kopieren",()->{context.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("FahrzeugCockpit Fehlerbericht",report));Toast.makeText(context,"Bericht kopiert.",Toast.LENGTH_SHORT).show();});
-        TextView share=action(context,"Teilen",()->ReportExport.share(context,report));TextView save=action(context,"Speichern",()->ReportExport.save(context,report));save.setContentDescription("Ausgewählten Bericht in Downloads speichern");
+        TextView copy=action(context,AppText.text("Kopieren"),()->{context.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText(AppText.text("FahrzeugCockpit Fehlerbericht"),report));Toast.makeText(context,AppText.text("Bericht kopiert."),Toast.LENGTH_SHORT).show();});
+        TextView share=action(context,AppText.text("Teilen"),()->ReportExport.share(context,report));TextView save=action(context,AppText.text("Speichern"),()->ReportExport.save(context,report));save.setContentDescription(AppText.text("Ausgewählten Bericht in Downloads speichern"));
         actions.addView(copy,new LinearLayout.LayoutParams(0,-2,1));actions.addView(share,new LinearLayout.LayoutParams(0,-2,1));actions.addView(save,new LinearLayout.LayoutParams(0,-2,1));panel.addView(actions);
-        Dialog dialog=dialog(context,panel);panel.addView(action(context,"Zurück zur Liste",dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);
+        Dialog dialog=dialog(context,panel);panel.addView(action(context,AppText.text("Zurück zur Liste"),dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);
     }
 }

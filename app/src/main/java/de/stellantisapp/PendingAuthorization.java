@@ -20,11 +20,11 @@ public final class PendingAuthorization {
 
     public Result consume(String url, StellantisClient client, long now) throws Exception {
         JSONObject pending = store.read();
-        if (pending == null) throw new IllegalArgumentException("Keine offene Browser-Anmeldung gefunden. Bitte die Anmeldung in FahrzeugCockpit beginnen.");
+        if (pending == null) throw new IllegalArgumentException(AppText.text("Keine offene Browser-Anmeldung gefunden. Bitte die Anmeldung in FahrzeugCockpit beginnen."));
         long age = now - pending.getLong("created_at");
         if (age < 0 || age > MAX_AGE_MS) {
             store.clear();
-            throw new IllegalArgumentException("Die Browser-Anmeldung ist abgelaufen. Bitte erneut beginnen.");
+            throw new IllegalArgumentException(AppText.text("Die Browser-Anmeldung ist abgelaufen. Bitte erneut beginnen."));
         }
         String country = pending.getString("country");
         String code = OAuthInput.callback(url, client.redirect(country), pending.getString("state"));

@@ -21,18 +21,18 @@ final class ReportExport {
             File file=new File(directory,name);try(OutputStream output=new FileOutputStream(file)){output.write(report.getBytes(StandardCharsets.UTF_8));}
             Uri uri=new Uri.Builder().scheme("content").authority(context.getPackageName()+".reports").appendPath("reports").appendPath(name).build();
             ui(context,()->{try{
-                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,"FahrzeugCockpit – Fehlerbericht").putExtra(Intent.EXTRA_TEXT,report).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                send.setClipData(ClipData.newUri(context.getContentResolver(),name,uri));Intent chooser=Intent.createChooser(send,"Fehlerbericht teilen");if(!(context instanceof Activity))chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);context.startActivity(chooser);
-            }catch(RuntimeException error){notify(context,"Der Teilen-Dialog konnte nicht geöffnet werden.");}});
-        }catch(Exception error){notify(context,"Die Berichtsdatei konnte nicht zum Teilen vorbereitet werden.");}});
+                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT,AppText.text("FahrzeugCockpit – Fehlerbericht")).putExtra(Intent.EXTRA_TEXT,report).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newUri(context.getContentResolver(),name,uri));Intent chooser=Intent.createChooser(send,AppText.text("Fehlerbericht teilen"));if(!(context instanceof Activity))chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);context.startActivity(chooser);
+            }catch(RuntimeException error){notify(context,AppText.text("Der Teilen-Dialog konnte nicht geöffnet werden."));}});
+        }catch(Exception error){notify(context,AppText.text("Die Berichtsdatei konnte nicht zum Teilen vorbereitet werden."));}});
     }
     static void save(Context context,String report){
         if(Build.VERSION.SDK_INT<29){
-            if(!(context instanceof Activity)){notify(context,"Bitte den Bericht in der App öffnen.");return;}
+            if(!(context instanceof Activity)){notify(context,AppText.text("Bitte den Bericht in der App öffnen."));return;}
             Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE,filename());
             create.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,android.provider.DocumentsContract.buildRootUri("com.android.providers.downloads.documents","downloads"));
             context.getSharedPreferences("crash_report",0).edit().putString("pending_export",report).apply();
-            try{((Activity)context).startActivityForResult(create,SAVE_DOCUMENT);}catch(RuntimeException error){notify(context,"Der Speicherdialog konnte nicht geöffnet werden.");}return;
+            try{((Activity)context).startActivityForResult(create,SAVE_DOCUMENT);}catch(RuntimeException error){notify(context,AppText.text("Der Speicherdialog konnte nicht geöffnet werden."));}return;
         }
         IO.execute(()->{
             Uri uri=null;
@@ -42,12 +42,12 @@ final class ReportExport {
                 uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new IOException();
                 try(OutputStream output=resolver.openOutputStream(uri)){if(output==null)throw new IOException();output.write(report.getBytes(StandardCharsets.UTF_8));}
                 ContentValues ready=new ContentValues();ready.put(MediaStore.MediaColumns.IS_PENDING,0);if(resolver.update(uri,ready,null,null)<=0)throw new IOException();
-                notify(context,"In Downloads gespeichert:\n"+name);
-            }catch(Exception error){if(uri!=null)try{context.getContentResolver().delete(uri,null,null);}catch(Exception ignored){}notify(context,"Der Bericht konnte nicht in Downloads gespeichert werden.");}
+                notify(context,AppText.text("In Downloads gespeichert:\n")+name);
+            }catch(Exception error){if(uri!=null)try{context.getContentResolver().delete(uri,null,null);}catch(Exception ignored){}notify(context,AppText.text("Der Bericht konnte nicht in Downloads gespeichert werden."));}
         });
     }
     static void saveDocument(Context context,Uri uri){
-        if(uri==null)return;String report=context.getSharedPreferences("crash_report",0).getString("pending_export","");context.getSharedPreferences("crash_report",0).edit().remove("pending_export").apply();if(report.isEmpty()){notify(context,"Bitte den gewünschten Bericht erneut auswählen.");return;}
-        IO.execute(()->{try(OutputStream output=context.getContentResolver().openOutputStream(uri)){if(output==null)throw new IOException();output.write(report.getBytes(StandardCharsets.UTF_8));notify(context,"Fehlerbericht gespeichert.");}catch(Exception error){notify(context,"Der Fehlerbericht konnte nicht gespeichert werden.");}});
+        if(uri==null)return;String report=context.getSharedPreferences("crash_report",0).getString("pending_export","");context.getSharedPreferences("crash_report",0).edit().remove("pending_export").apply();if(report.isEmpty()){notify(context,AppText.text("Bitte den gewünschten Bericht erneut auswählen."));return;}
+        IO.execute(()->{try(OutputStream output=context.getContentResolver().openOutputStream(uri)){if(output==null)throw new IOException();output.write(report.getBytes(StandardCharsets.UTF_8));notify(context,AppText.text("Fehlerbericht gespeichert."));}catch(Exception error){notify(context,AppText.text("Der Fehlerbericht konnte nicht gespeichert werden."));}});
     }
 }

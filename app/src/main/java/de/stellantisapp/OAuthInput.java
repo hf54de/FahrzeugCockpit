@@ -26,12 +26,12 @@ public final class OAuthInput {
                     throw new IllegalArgumentException();
                 value = parameter(uri.getRawQuery(), "code");
             } catch (RuntimeException e) {
-                throw new IllegalArgumentException("Die Rückleitung enthält keinen gültigen OAuth-Code.");
+                throw new IllegalArgumentException(AppText.text("Die Rückleitung enthält keinen gültigen OAuth-Code."));
             }
         }
         if (value == null || value.isEmpty() || value.length() > 8192
                 || value.chars().anyMatch(Character::isWhitespace))
-            throw new IllegalArgumentException("Bitte einen frischen OAuth-Code oder die vollständige Rückleitungs-URL einfügen.");
+            throw new IllegalArgumentException(AppText.text("Bitte einen frischen OAuth-Code oder die vollständige Rückleitungs-URL einfügen."));
         return value;
     }
 
@@ -45,7 +45,7 @@ public final class OAuthInput {
                 throw new IllegalArgumentException();
             return code(url);
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Die Rückleitung gehört nicht zu dieser Anmeldung.");
+            throw new IllegalArgumentException(AppText.text("Die Rückleitung gehört nicht zu dieser Anmeldung."));
         }
     }
 

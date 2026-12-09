@@ -44,9 +44,9 @@ final class SecureSessionStore implements StellantisClient.SessionStore {
         byte[] ciphertext = cipher.doFinal(session.toString().getBytes(StandardCharsets.UTF_8));
         if (!preferences.edit().putString("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                 .putString("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP)).commit())
-            throw new Exception("Die Anmeldung konnte nicht sicher gespeichert werden.");
+            throw new Exception(AppText.text("Die Anmeldung konnte nicht sicher gespeichert werden."));
     }
     @Override public void clear() throws Exception {
-        if (!preferences.edit().clear().commit()) throw new Exception("Die Anmeldung konnte nicht entfernt werden.");
+        if (!preferences.edit().clear().commit()) throw new Exception(AppText.text("Die Anmeldung konnte nicht entfernt werden."));
     }
 }

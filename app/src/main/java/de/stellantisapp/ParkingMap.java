@@ -33,7 +33,7 @@ final class ParkingMap extends View {
     private final boolean network;
     ParkingMap(Context context,double lat,double lon,boolean network) {
         super(context); latitude=centerLat=lat; longitude=centerLon=lon; this.network=network;
-        setContentDescription("Letzter Fahrzeugstandort auf OpenStreetMap");
+        setContentDescription(AppText.text("Letzter Fahrzeugstandort auf OpenStreetMap"));
     }
     void zoom(int direction) { zoom=Math.max(3,Math.min(18,zoom+direction)); invalidate(); }
     void recenter() { centerLat=latitude;centerLon=longitude;invalidate(); }
@@ -58,7 +58,7 @@ final class ParkingMap extends View {
         }
         if(bitmaps.isEmpty()) {
             paint.setColor(0xff67796a);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(13*scale);
-            c.drawText(network ? failed && pending==0 ? "Karte momentan nicht erreichbar" : "Karte wird geladen …" : "Kartenansicht · Vorschau",getWidth()/2f,getHeight()/2f+50*scale,paint);
+            c.drawText(network ? failed && pending==0 ? AppText.text("Karte momentan nicht erreichbar") : AppText.text("Karte wird geladen …") : AppText.text("Kartenansicht · Vorschau"),getWidth()/2f,getHeight()/2f+50*scale,paint);
         }
         float mx=(float)((px(longitude)-x)*scale+getWidth()/2f),my=(float)((py(latitude)-y)*scale+getHeight()/2f);
         paint.setColor(0xff222428); c.drawRoundRect(mx-21*scale,my-43*scale,mx+21*scale,my-3*scale,9*scale,9*scale,paint);

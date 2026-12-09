@@ -14,11 +14,11 @@ final class RemoteAuthorization {
     void clear() throws Exception {store.clear();}
     void requestSms() throws Exception {
         JSONObject previous=store.read();
-        if(previous!=null&&System.currentTimeMillis()-previous.optLong("sms_attempt_at",previous.optLong("sms_at",0))<60000)throw new IllegalArgumentException("Bitte vor einer weiteren SMS-Anforderung mindestens eine Minute warten.");
+        if(previous!=null&&System.currentTimeMillis()-previous.optLong("sms_attempt_at",previous.optLong("sms_at",0))<60000)throw new IllegalArgumentException(AppText.text("Bitte vor einer weiteren SMS-Anforderung mindestens eine Minute warten."));
         Object reply=client.remoteRequest("GET","/applications/cvs/v4/mauv/car-associations",null);
-        if(!(reply instanceof JSONArray)||((JSONArray)reply).length()==0)throw new IllegalArgumentException("Keine Fahrzeug-Zuordnung für die Fernsteuerung gefunden.");
+        if(!(reply instanceof JSONArray)||((JSONArray)reply).length()==0)throw new IllegalArgumentException(AppText.text("Keine Fahrzeug-Zuordnung für die Fernsteuerung gefunden."));
         JSONObject association=((JSONArray)reply).getJSONObject(0);String customer=association.optString("customer","");
-        if(customer.isEmpty())throw new IllegalArgumentException("Die Fahrzeug-Kundenzuordnung fehlt.");
+        if(customer.isEmpty())throw new IllegalArgumentException(AppText.text("Die Fahrzeug-Kundenzuordnung fehlt."));
         // Record the attempt before sending: network failures must not cause SMS loops.
         JSONObject pending=previous==null?new JSONObject():previous;
         pending.put("pending_customer",customer).put("sms_attempt_at",System.currentTimeMillis());
@@ -30,17 +30,17 @@ final class RemoteAuthorization {
     }
     boolean hasPendingSms() throws Exception {JSONObject state=store.read();return state!=null&&state.has("sms_sent_at")&&!enrolled()&&System.currentTimeMillis()-state.optLong("sms_sent_at",0)<10*60000;}
     void activate(String sms,String pin) throws Exception {
-        JSONObject state=store.read();if(state==null||state.optString("customer","").isEmpty())throw new IllegalArgumentException("Bitte zuerst den SMS-Code anfordern.");
+        JSONObject state=store.read();if(state==null||state.optString("customer","").isEmpty())throw new IllegalArgumentException(AppText.text("Bitte zuerst den SMS-Code anfordern."));
         // An accepted activation may already have consumed its SMS before the token request failed.
         if(enrolled()&&!state.has("pending_customer")){credentials();return;}
         JSONObject material=InWeboOtp.initial(client.remoteDeviceId(),pin);InWeboOtp otp=new InWeboOtp(material,exchange);otp.activate(sms);
         state.put("customer",state.optString("pending_customer",state.getString("customer"))).put("otp",material);
         state.remove("pending_customer");state.remove("access_token");state.remove("refresh_token");state.remove("expires_at");store.write(state);issueToken(state);
     }
-    private JSONObject object(Object value) throws Exception {if(!(value instanceof JSONObject))throw new java.io.IOException("Unvollständige Fernsteuerungs-Antwort.");return (JSONObject)value;}
+    private JSONObject object(Object value) throws Exception {if(!(value instanceof JSONObject))throw new java.io.IOException(AppText.text("Unvollständige Fernsteuerungs-Antwort."));return (JSONObject)value;}
     private void persist(JSONObject state,JSONObject tokens) throws Exception {
         String access=tokens.getString("access_token"),refresh=tokens.optString("refresh_token",state.optString("refresh_token",""));long seconds=tokens.getLong("expires_in");
-        if(access.isEmpty()||refresh.isEmpty()||seconds<=0||seconds>31536000)throw new java.io.IOException("Unvollständige Fernsteuerungs-Tokens.");
+        if(access.isEmpty()||refresh.isEmpty()||seconds<=0||seconds>31536000)throw new java.io.IOException(AppText.text("Unvollständige Fernsteuerungs-Tokens."));
         state.put("access_token",access).put("refresh_token",refresh).put("expires_at",System.currentTimeMillis()+seconds*1000);
         if(tokens.has("refresh_token"))state.put("renew_otp_at",System.currentTimeMillis()+3L*86400000);
         store.write(state);
@@ -48,7 +48,7 @@ final class RemoteAuthorization {
     private void issueToken(JSONObject state) throws Exception {
         JSONArray attempts=state.optJSONArray("otp_attempts");JSONArray recent=new JSONArray();long now=System.currentTimeMillis();
         if(attempts!=null)for(int i=0;i<attempts.length();i++)if(now-attempts.optLong(i)<86400000)recent.put(attempts.getLong(i));
-        if(recent.length()>=6)throw new IllegalArgumentException("Die tägliche Grenze für die Fernsteuerungserneuerung ist erreicht. Bitte später erneut versuchen.");
+        if(recent.length()>=6)throw new IllegalArgumentException(AppText.text("Die tägliche Grenze für die Fernsteuerungserneuerung ist erreicht. Bitte später erneut versuchen."));
         recent.put(now);state.put("otp_attempts",recent);store.write(state);
         InWeboOtp otp=new InWeboOtp(state.getJSONObject("otp"),exchange);
         String code;
@@ -57,7 +57,7 @@ final class RemoteAuthorization {
         persist(state,result);
     }
     JSONObject credentials() throws Exception {
-        JSONObject state=store.read();if(!enrolled())throw new IllegalArgumentException("Fernsteuerung bitte zuerst aktivieren.");
+        JSONObject state=store.read();if(!enrolled())throw new IllegalArgumentException(AppText.text("Fernsteuerung bitte zuerst aktivieren."));
         if(state.optLong("expires_at",0)>System.currentTimeMillis()+60000)return state;
         if(!state.optString("refresh_token","").isEmpty()&&state.optLong("renew_otp_at",0)>System.currentTimeMillis()){
             try{

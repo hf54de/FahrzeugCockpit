@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.13**, die Bedienoberfläche ist deutsch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.14**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -48,6 +48,14 @@ Wie bei MyOpel wird die Fernsteuerung separat freigeschaltet. Sie muss bei der A
 
 Zugangs- und Erneuerungstokens sowie Freigabedaten für die Fernsteuerung werden lokal mit Android-Keystore-gestützter Verschlüsselung gespeichert. Die Anmeldung bleibt normalerweise bei Neustarts und Updates erhalten. Ist eine erneute Anmeldung erforderlich, kann die App darauf auch per Android-Benachrichtigung hinweisen, sofern Benachrichtigungen erlaubt sind.
 
+### Sprache auswählen
+
+Unter **⋮ → Einstellungen → Sprache / Language** kannst du **Deutsch** oder **English** auswählen. Die Oberfläche wird direkt auf die gewählte Sprache umgestellt. Die Auswahl bleibt auch nach dem Schließen und erneuten Öffnen der App gespeichert.
+
+Die Sprachwahl gilt für Menüs, Fahrzeuganzeigen, Dialoge, Hilfe und neue Benachrichtigungen sowie für die Zahlen- und Datumsdarstellung. Bereits gespeicherte technische Protokolle und Fehlerberichte behalten ihren ursprünglichen Text. Individuelle Fahrzeugnamen bleiben unverändert.
+
+Die Sprache der offiziellen Opel-Anmeldeseite wird separat vom Hersteller bestimmt. Das Land deines MyOpel-Kontos und deine Anmeldung werden durch die Sprachwahl in FahrzeugCockpit nicht verändert.
+
 ### Hintergrundaufzeichnung und Ladeüberwachung
 
 Die Hintergrundaufzeichnung ist **standardmäßig ausgeschaltet**. Sie kann unter **Einstellungen** aktiviert werden. Android kann Abrufe verzögern oder unterbinden; ein exaktes Intervall und eine lückenlose Aufzeichnung sind nicht garantiert. Die Hilfe enthält Hinweise zu den Energieeinstellungen des Handys.
@@ -90,7 +98,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.13**. The user interface is currently in German.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.14**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -154,7 +162,15 @@ A successful sign-in normally survives app restarts and APK updates. Do not unin
 
 ## Settings and help
 
-The top menu contains **Einstellungen** (Settings) and **Hilfe** (Help). Settings include vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
+The top menu contains **Settings** and **Help** (**Einstellungen** and **Hilfe** in German). Settings include language selection, vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
+
+### Choosing a language
+
+Open **⋮ → Settings → Language / Sprache** (in German: **Einstellungen → Sprache / Language**) and select **Deutsch** or **English**. The interface switches immediately, and your selection is retained after closing and reopening the app.
+
+The selection applies to menus, vehicle displays, dialogs, help, new notifications, and number and date formatting. Previously saved technical logs and error reports retain their original text. Custom vehicle names are unchanged.
+
+The manufacturer controls the language of the official Opel sign-in page separately. Changing FahrzeugCockpit's language does not change your MyOpel account country or saved sign-in.
 
 ## Background recording and charging automation
 
@@ -181,7 +197,7 @@ When reporting a problem, include:
 - App version, phone/Android version and the affected function.
 - What you expected, what happened and approximately when.
 - Whether the app was open, backgrounded or the screen was off.
-- If useful, an exported report from **Einstellungen → Fehlerbericht** or **Einstellungen → Hintergrundprotokoll**.
+- If useful, an exported report from **Settings → Error report** or **Settings → Background log** (German: **Einstellungen → Fehlerbericht / Hintergrundprotokoll**).
 
 Reports can be shared or saved as text files in Downloads. Crash history keeps up to ten reports. Background diagnostics keep up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
 
@@ -220,6 +236,7 @@ Debug builds signed by another developer will generally not update an APK signed
 ### Tests
 
 ```powershell
+.\build.ps1 -ApkOnly -LanguageTests
 .\build.ps1 -ApkOnly -AuthTests
 .\build.ps1 -ApkOnly -AutomationTests
 .\build.ps1 -ApkOnly -HistoryTests

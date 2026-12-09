@@ -33,10 +33,10 @@ public final class StellantisClient {
         }
         public ApiException(int status, boolean rejectedGrant,String serviceCode) {
             super(status == 401 || rejectedGrant
-                    ? "Anmeldung abgelaufen oder Code ungültig. Bitte neu anmelden."
-                    : status == 403 ? "Zugriff vom Fahrzeughersteller abgelehnt (HTTP 403)."
-                    : status == 429 ? "Zu viele Anfragen. Bitte einige Minuten warten."
-                    : (status>=400&&status<500?"Der Fahrzeughersteller hat die Anfrage abgelehnt":"Der Fahrzeughersteller ist momentan nicht erreichbar")+" (HTTP " + status + ")"+(serviceCode.matches("[0-9]{3,6}")?", Dienstcode "+serviceCode:"")+".");
+                    ? AppText.text("Anmeldung abgelaufen oder Code ungültig. Bitte neu anmelden.")
+                    : status == 403 ? AppText.text("Zugriff vom Fahrzeughersteller abgelehnt (HTTP 403).")
+                    : status == 429 ? AppText.text("Zu viele Anfragen. Bitte einige Minuten warten.")
+                    : (status>=400&&status<500?AppText.text("Der Fahrzeughersteller hat die Anfrage abgelehnt"):AppText.text("Der Fahrzeughersteller ist momentan nicht erreichbar"))+" (HTTP " + status + ")"+(serviceCode.matches("[0-9]{3,6}")?AppText.text(", Dienstcode ")+serviceCode:"")+".");
             this.status = status;
             this.rejectedGrant = rejectedGrant;
         }
@@ -78,8 +78,8 @@ public final class StellantisClient {
         String token=store.read().getString("access_token");return token.substring(0,Math.min(16,token.length()));
     }
     Object remoteRequest(String method,String path,JSONObject body) throws Exception {
-        if(!path.startsWith("/applications/cvs/")&&!path.startsWith("/connectedcar/"))throw new IllegalArgumentException("Ungültiger Fernsteuerungs-Endpunkt.");
-        JSONObject session=store.read();if(session==null)throw new IllegalArgumentException("Bitte zuerst bei Opel anmelden.");
+        if(!path.startsWith("/applications/cvs/")&&!path.startsWith("/connectedcar/"))throw new IllegalArgumentException(AppText.text("Ungültiger Fernsteuerungs-Endpunkt."));
+        JSONObject session=store.read();if(session==null)throw new IllegalArgumentException(AppText.text("Bitte zuerst bei Opel anmelden."));
         if(session.getLong("expires_at")<=System.currentTimeMillis()+60000)session=refresh(session);
         try{return remoteCall(method,path,body,session);}catch(ApiException e){if(e.status!=401)throw e;return remoteCall(method,path,body,refresh(session));}
     }
@@ -111,7 +111,7 @@ public final class StellantisClient {
         String refresh = response.optString("refresh_token", oldRefresh);
         long seconds = response.getLong("expires_in");
         if (access.isEmpty() || refresh == null || refresh.isEmpty() || seconds <= 0 || seconds > 31536000)
-            throw new Exception("Unvollständige Token-Antwort vom Fahrzeughersteller.");
+            throw new Exception(AppText.text("Unvollständige Token-Antwort vom Fahrzeughersteller."));
         JSONObject session = new JSONObject();
         session.put("access_token", access);
         session.put("refresh_token", refresh);
@@ -135,7 +135,7 @@ public final class StellantisClient {
     }
     private JSONObject api(String path,String extra) throws Exception {
         JSONObject session = store.read();
-        if (session == null) throw new Exception("Bitte zuerst anmelden.");
+        if (session == null) throw new Exception(AppText.text("Bitte zuerst anmelden."));
         if (session.getLong("expires_at") <= System.currentTimeMillis() + 60000) session = refresh(session);
         try {
             return get(path, session,extra);
@@ -191,13 +191,13 @@ public final class StellantisClient {
             JSONObject links=reply.optJSONObject("_links"),last=links==null?null:links.optJSONObject("last");
             String next=pageToken(last==null?"":last.optString("href",""));
             if(next.isEmpty()||next.equals(page))return parseLastTrip(reply);
-            if(!visited.add(next))throw new java.io.IOException("Unvollständige Fahrtliste.");page=next;
+            if(!visited.add(next))throw new java.io.IOException(AppText.text("Unvollständige Fahrtliste."));page=next;
         }
-        throw new java.io.IOException("Fahrtliste ist zu umfangreich.");
+        throw new java.io.IOException(AppText.text("Fahrtliste ist zu umfangreich."));
     }
     private static String pageToken(String href) throws Exception {
         if(href.isEmpty())return "";String query=new java.net.URI(href).getRawQuery();if(query==null)return "";
-        for(String pair:query.split("&")){String[] parts=pair.split("=",2);if(parts.length==2&&parts[0].equals("pageToken")){String value=java.net.URLDecoder.decode(parts[1],"UTF-8");if(value.length()>4096)throw new java.io.IOException("Ungültige Fahrtseite.");return value;}}return "";
+        for(String pair:query.split("&")){String[] parts=pair.split("=",2);if(parts.length==2&&parts[0].equals("pageToken")){String value=java.net.URLDecoder.decode(parts[1],"UTF-8");if(value.length()>4096)throw new java.io.IOException(AppText.text("Ungültige Fahrtseite."));return value;}}return "";
     }
     static JSONObject parseLastTrip(JSONObject reply){
         JSONObject embedded=reply.optJSONObject("_embedded");JSONArray trips=embedded==null?null:embedded.optJSONArray("trips");
@@ -224,7 +224,7 @@ public final class StellantisClient {
             JSONObject charging = electric == null ? null : electric.optJSONObject("charging");
             return new Battery(level, range, updated, charging == null ? "" : charging.optString("status", ""));
         }
-        throw new Exception("Der Fahrzeughersteller hat noch keine Daten zur Antriebsbatterie geliefert.");
+        throw new Exception(AppText.text("Der Fahrzeughersteller hat noch keine Daten zur Antriebsbatterie geliefert."));
     }
     private static Double number(JSONObject object, String key) {
         if (object.isNull(key)) return null;

@@ -15,7 +15,7 @@ public final class ReportFileProvider extends ContentProvider {
     @Override public boolean onCreate(){return true;}
     private File file(Uri uri){
         java.util.List<String> parts=uri.getPathSegments();
-        if(parts.size()!=2||!"reports".equals(parts.get(0))||!parts.get(1).matches("FahrzeugCockpit-Fehlerbericht-[0-9-]+\\.txt"))throw new IllegalArgumentException("Unbekannte Berichtsdatei.");
+        if(parts.size()!=2||!"reports".equals(parts.get(0))||!parts.get(1).matches("FahrzeugCockpit-Fehlerbericht-[0-9-]+\\.txt"))throw new IllegalArgumentException(AppText.text("Unbekannte Berichtsdatei."));
         return new File(new File(getContext().getCacheDir(),"crash-reports"),parts.get(1));
     }
     @Override public String getType(Uri uri){file(uri);return "text/plain";}
@@ -26,7 +26,7 @@ public final class ReportFileProvider extends ContentProvider {
         cursor.addRow(row);return cursor;
     }
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
-        if(!"r".equals(mode))throw new SecurityException("Berichte können nur gelesen werden.");
+        if(!"r".equals(mode))throw new SecurityException(AppText.text("Berichte können nur gelesen werden."));
         return ParcelFileDescriptor.open(file(uri),ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public Uri insert(Uri uri,ContentValues values){throw new UnsupportedOperationException();}

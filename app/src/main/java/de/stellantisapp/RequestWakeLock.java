@@ -9,7 +9,7 @@ final class RequestWakeLock implements AutoCloseable {
     static RequestWakeLock acquire(Context context){
         RequestWakeLock result=new RequestWakeLock();
         try{PowerManager power=context.getSystemService(PowerManager.class);if(power!=null){result.lock=power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"FahrzeugCockpit:minute_request");result.lock.setReferenceCounted(false);result.lock.acquire(90000L);}}
-        catch(RuntimeException error){result.close();BackgroundTrace.add(context,"Minutenabruf: kurzzeitiger CPU-Wachschutz nicht verfügbar.");}
+        catch(RuntimeException error){result.close();BackgroundTrace.add(context,AppText.text("Minutenabruf: kurzzeitiger CPU-Wachschutz nicht verfügbar."));}
         return result;
     }
     @Override public synchronized void close(){if(lock!=null){try{if(lock.isHeld())lock.release();}catch(RuntimeException ignored){}lock=null;}}

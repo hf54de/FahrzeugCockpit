@@ -13,7 +13,7 @@ final class InWeboOtp {
     private final Exchange exchange;
     InWeboOtp(JSONObject state,Exchange exchange){this.state=state;this.exchange=exchange;}
     static JSONObject initial(String device,String pin) throws Exception {
-        if(!pin.matches("[0-9]{4,8}"))throw new IllegalArgumentException("Bitte die bestehende 4- bis 8-stellige PIN für die Fernsteuerung eingeben.");
+        if(!pin.matches("[0-9]{4,8}"))throw new IllegalArgumentException(AppText.text("Bitte die bestehende 4- bis 8-stellige PIN für die Fernsteuerung eingeben."));
         return new JSONObject().put("device",device).put("alea",OtpCrypto.hex(OtpCrypto.random(16))).put("pin",pin)
                 .put("id","").put("sync","0").put("k0","").put("k1","").put("challenge","").put("action","");
     }
@@ -30,11 +30,11 @@ final class InWeboOtp {
     private void check(JSONObject reply,String step,String sms) throws Exception {
         String error=reply.optString("err","");
         if(!"OK".equals(error)){
-            String code=error.matches("[A-Z_]{2,40}(:[A-Z_]{2,40})?")&&!error.equals(sms)&&!error.contains(s("pin"))?error:"UNBEKANNT";
-            String message=error.contains("MAXNBTOOLS")?"Der Fahrzeughersteller meldet zu viele registrierte Geräte oder SMS-Anforderungen. Bitte nicht mehrfach neu versuchen."
-                    :error.contains("BLOCKED")?"Die Fernsteuerungsfreigabe wurde gesperrt. Bitte die PIN in MyOpel prüfen."
-                    :"Der Fahrzeughersteller hat den Schritt „"+step+"“ abgelehnt.";
-            throw new IllegalArgumentException(message+"\nSchritt: "+step+"\nDienstcode: "+code);
+            String code=error.matches("[A-Z_]{2,40}(:[A-Z_]{2,40})?")&&!error.equals(sms)&&!error.contains(s("pin"))?error:AppText.text("UNBEKANNT");
+            String message=error.contains("MAXNBTOOLS")?AppText.text("Der Fahrzeughersteller meldet zu viele registrierte Geräte oder SMS-Anforderungen. Bitte nicht mehrfach neu versuchen.")
+                    :error.contains("BLOCKED")?AppText.text("Die Fernsteuerungsfreigabe wurde gesperrt. Bitte die PIN in MyOpel prüfen.")
+                    :AppText.text("Der Fahrzeughersteller hat den Schritt „")+step+AppText.text("“ abgelehnt.");
+            throw new IllegalArgumentException(message+AppText.text("\nSchritt: ")+step+AppText.text("\nDienstcode: ")+code);
         }
     }
     private void sync(JSONObject reply) throws Exception {
@@ -49,34 +49,34 @@ final class InWeboOtp {
     }
     private String scalar(Object value){if(value instanceof org.json.JSONArray)return ((org.json.JSONArray)value).optString(0,"");return value==null?"":value.toString();}
     void activate(String sms) throws Exception {
-        if(!sms.matches("[A-Za-z0-9-]{4,32}"))throw new IllegalArgumentException("Bitte den SMS-Code eingeben.");
-        Map<String,String> setup=base("ActionSetup","activate");setup.put("code",sms);JSONObject first=exchange.request(setup,true);check(first,"SMS-Code prüfen (1/3)",sms);
+        if(!sms.matches("[A-Za-z0-9-]{4,32}"))throw new IllegalArgumentException(AppText.text("Bitte den SMS-Code eingeben."));
+        Map<String,String> setup=base("ActionSetup","activate");setup.put("code",sms);JSONObject first=exchange.request(setup,true);check(first,AppText.text("SMS-Code prüfen (1/3)"),sms);
         state.put("kfact",first.getString("Kfact"));state.put("kiw",OtpCrypto.publicUnwrap(first.getString("Kiw"),s("kfact")));
         Map<String,String> finish=base("ActionFinalize","activate");finish.put("lang","fr");finish.put("ack","");finish.put("serial",serial());finish.put("code",sms);
         finish.put("Kma",OtpCrypto.encrypt(OtpCrypto.unhex(kma()),s("kiw")));finish.put("pin",OtpCrypto.encrypt(s("pin").getBytes(StandardCharsets.UTF_8),s("kiw")));
-        finish.put("name","FahrzeugCockpit Android");challengeResponse(finish);JSONObject second=exchange.request(finish,false);check(second,"Gerät und PIN registrieren (2/3)",sms);sync(second);
+        finish.put("name","FahrzeugCockpit Android");challengeResponse(finish);JSONObject second=exchange.request(finish,false);check(second,AppText.text("Gerät und PIN registrieren (2/3)"),sms);sync(second);
         int count=second.optInt("ms_n",0);
-        if(count>1)throw new IllegalArgumentException("Diese Fernsteuerungsregistrierung benötigt einen noch nicht unterstützten Mehrfachschlüssel.");
+        if(count>1)throw new IllegalArgumentException(AppText.text("Diese Fernsteuerungsregistrierung benötigt einen noch nicht unterstützten Mehrfachschlüssel."));
         if(count==1){
             state.put("challenge",second.getString("challenge"));state.put("action","synchro");
             String modulus=OtpCrypto.publicUnwrap(second.getString("ms_key"),s("kfact"));byte[] random=OtpCrypto.random(16);
             state.put("secret",OtpCrypto.hex(OtpCrypto.aes(OtpCrypto.unhex(kma()),random,true)));state.put("service",scalar(second.opt("s_id")));
             Map<String,String> ms=base("ActionFinalize","ms");ms.remove("version");ms.put("ms_id0",second.getString("ms_id"));ms.put("ms_val0",OtpCrypto.encrypt(random,modulus));ms.put("ms_n","1");challengeResponse(ms);
-            JSONObject result=exchange.request(ms,false);check(result,"Geräteschlüssel bestätigen (3/3)",sms);sync(result);
+            JSONObject result=exchange.request(ms,false);check(result,AppText.text("Geräteschlüssel bestätigen (3/3)"),sms);sync(result);
         }
-        if(s("secret").isEmpty()||s("service").isEmpty())throw new IllegalArgumentException("Der Fahrzeughersteller hat keine vollständige Fernsteuerungsfreigabe geliefert.");
+        if(s("secret").isEmpty()||s("service").isEmpty())throw new IllegalArgumentException(AppText.text("Der Fahrzeughersteller hat keine vollständige Fernsteuerungsfreigabe geliefert."));
         state.put("activated",true);
     }
     String nextCode() throws Exception {
-        if(!state.optBoolean("activated"))throw new IllegalArgumentException("Fernsteuerung bitte zuerst aktivieren.");
+        if(!state.optBoolean("activated"))throw new IllegalArgumentException(AppText.text("Fernsteuerung bitte zuerst aktivieren."));
         for(int attempt=0;attempt<2;attempt++){
-            Map<String,String> setup=base("ActionSetup","otp");setup.put("sid",s("service"));JSONObject first=exchange.request(setup,true);check(first,"Fernsteuerungscode vorbereiten",null);state.put("challenge",first.getString("challenge"));
+            Map<String,String> setup=base("ActionSetup","otp");setup.put("sid",s("service"));JSONObject first=exchange.request(setup,true);check(first,AppText.text("Fernsteuerungscode vorbereiten"),null);state.put("challenge",first.getString("challenge"));
             Map<String,String> finish=base("ActionFinalize","otp");finish.put("lang","fr");finish.put("ack","");finish.put("keytype","0");finish.put("sid",s("service"));challengeResponse(finish);
-            JSONObject result=exchange.request(finish,false);check(result,"Fernsteuerungscode bestätigen",null);sync(result);
-            if(!result.has("defi"))throw new IllegalArgumentException("Der Fahrzeughersteller hat keinen Fernsteuerungs-Code geliefert.");
+            JSONObject result=exchange.request(finish,false);check(result,AppText.text("Fernsteuerungscode bestätigen"),null);sync(result);
+            if(!result.has("defi"))throw new IllegalArgumentException(AppText.text("Der Fahrzeughersteller hat keinen Fernsteuerungs-Code geliefert."));
             state.put("defi",result.optString("defi"));
             if(!result.has("J"))return OtpCrypto.code(s("k1"),s("defi"),s("secret"));
         }
-        throw new IllegalArgumentException("Die Fernsteuerung konnte nicht synchronisiert werden. Bitte später erneut versuchen.");
+        throw new IllegalArgumentException(AppText.text("Die Fernsteuerung konnte nicht synchronisiert werden. Bitte später erneut versuchen."));
     }
 }

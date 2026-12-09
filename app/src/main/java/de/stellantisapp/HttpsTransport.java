@@ -10,7 +10,7 @@ import javax.net.ssl.HttpsURLConnection;
 final class HttpsTransport implements StellantisClient.Transport {
     @Override public JSONObject request(String method, String url, Map<String, String> headers) throws Exception {
         Object reply=value(method,url,headers,null);
-        if(!(reply instanceof JSONObject))throw new Exception("Unerwartete Herstellerantwort.");
+        if(!(reply instanceof JSONObject))throw new Exception(AppText.text("Unerwartete Herstellerantwort."));
         return (JSONObject)reply;
     }
     @Override public Object value(String method,String url,Map<String,String> headers,JSONObject body) throws Exception {
@@ -36,7 +36,7 @@ final class HttpsTransport implements StellantisClient.Transport {
                 response = text.trim().isEmpty()?new JSONObject():new org.json.JSONTokener(text).nextValue();
             } catch (Exception e) {
                 if (status < 200 || status >= 300) throw new StellantisClient.ApiException(status, false);
-                throw new Exception("Der Fahrzeughersteller hat eine unlesbare Antwort geliefert.");
+                throw new Exception(AppText.text("Der Fahrzeughersteller hat eine unlesbare Antwort geliefert."));
             }
             if (status < 200 || status >= 300) {
                 String error = response instanceof JSONObject ? ((JSONObject)response).optString("error") : "";
@@ -52,7 +52,7 @@ final class HttpsTransport implements StellantisClient.Transport {
             byte[] buffer = new byte[8192];
             int length;
             while ((length = input.read(buffer)) != -1) {
-                if (output.size() + length > 2 * 1024 * 1024) throw new Exception("Antwort zu groß.");
+                if (output.size() + length > 2 * 1024 * 1024) throw new Exception(AppText.text("Antwort zu groß."));
                 output.write(buffer, 0, length);
             }
             return output.toString("UTF-8");

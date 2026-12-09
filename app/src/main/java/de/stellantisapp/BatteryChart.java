@@ -15,7 +15,7 @@ final class BatteryChart extends View {
     }
     BatteryChart(Context context,HistoryRange range,List<BatteryHistory.Point> points){
         super(context);this.range=range;this.points=points;
-        setContentDescription("Akkustandsverlauf als Stufenlinie für "+range.label()+". Zwischen Messpunkten wird der letzte Wert fortgeführt.");
+        setContentDescription(AppText.text("Akkustandsverlauf als Stufenlinie für ")+range.label()+AppText.text(". Zwischen Messpunkten wird der letzte Wert fortgeführt."));
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -29,7 +29,7 @@ final class BatteryChart extends View {
         }
         ZoneId zone=ZoneId.systemDefault();long start=range.start(zone),end=range.end(zone);
         int ticks=range.singleDay()?6:4;
-        java.time.format.DateTimeFormatter format=java.time.format.DateTimeFormatter.ofPattern(range.singleDay()?"HH:mm":java.time.temporal.ChronoUnit.DAYS.between(range.from,range.to)>120?"MM.yy":"dd.MM.");
+        java.time.format.DateTimeFormatter format=java.time.format.DateTimeFormatter.ofPattern(range.singleDay()?"HH:mm":java.time.temporal.ChronoUnit.DAYS.between(range.from,range.to)>120?(AppText.english()?"MM/yy":"MM.yy"):(AppText.english()?"dd/MM":"dd.MM."));
         for(int i=0;i<=ticks;i++){
             float x=left+(right-left)*i/ticks;p.setColor(0xff151719);canvas.drawLine(x,top,x,bottom,p);
             if(range.singleDay()&&i==ticks)continue;
@@ -47,8 +47,8 @@ final class BatteryChart extends View {
         }
         canvas.drawPath(line,p); p.setStyle(Paint.Style.FILL);
         p.setTextSize(11*d); p.setTextAlign(Paint.Align.CENTER);
-        if(points.size()==1){p.setColor(0xff929aa4);canvas.drawText("Linie ab zwei Messwerten",(left+right)/2,(top+bottom)/2,p);}
-        if(points.isEmpty()) { p.setColor(0xff929aa4); canvas.drawText("Keine Messwerte im Zeitraum",(left+right)/2,(top+bottom)/2,p); }
-        p.setColor(0xffeceef0); canvas.drawText("—  Batterieladestand",getWidth()/2f,getHeight()-10*d,p);
+        if(points.size()==1){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Linie ab zwei Messwerten"),(left+right)/2,(top+bottom)/2,p);}
+        if(points.isEmpty()) { p.setColor(0xff929aa4); canvas.drawText(AppText.text("Keine Messwerte im Zeitraum"),(left+right)/2,(top+bottom)/2,p); }
+        p.setColor(0xffeceef0); canvas.drawText(AppText.text("—  Batterieladestand"),getWidth()/2f,getHeight()-10*d,p);
     }
 }

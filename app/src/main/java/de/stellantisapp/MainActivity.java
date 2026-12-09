@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
     private boolean queuedLoginNotice;
     private RemoteAuthorization remoteAuthorization;
     private boolean remoteReady,remoteChecked,remoteWizard,remoteSetupQueued;
-    private String lastCommand="Noch kein Befehl";
+    private String lastCommand=AppText.text("Noch kein Befehl");
     private String commandInFlight="";
     private EditText smsInput,pinInput;
     private final VehicleEvents vehicleEvents=new VehicleEvents();
@@ -82,6 +82,8 @@ public final class MainActivity extends Activity {
         }
     };
 
+    @Override protected void attachBaseContext(android.content.Context base){super.attachBaseContext(AppLanguage.wrap(base));}
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         CrashReporter.install(this);
@@ -105,17 +107,17 @@ public final class MainActivity extends Activity {
                 getIntent().setData(null);
             }
             showLogin();
-            job("Gespeicherte Anmeldung prüfen …", () -> {
+            job(AppText.text("Gespeicherte Anmeldung prüfen …"), () -> {
                 boolean saved = client.hasSession();
                 try{remoteReady = remoteAuthorization.enrolled();}catch(Exception ignored){remoteReady=false;}
                 return () -> {
                     if (saved) { showDashboard(); loadVehicles(); }
-                    else info("Melde dich mit deinem MyOpel-Konto an.");
+                    else info(AppText.text("Melde dich mit deinem MyOpel-Konto an."));
                 };
             });
         } catch (Exception e) {
             scaffold();
-            text("Die App-Konfiguration konnte nicht geladen werden.", 18, Color.WHITE);
+            text(AppText.text("Die App-Konfiguration konnte nicht geladen werden."), 18, Color.WHITE);
         }
     }
     private void scaffold() {
@@ -139,9 +141,9 @@ public final class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("FahrzeugCockpit"); title.setTextColor(Color.WHITE); title.setTextSize(27); title.setTypeface(null, Typeface.BOLD);
         LinearLayout heading=new LinearLayout(this);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=new TextView(this);menu.setText("⋮");menu.setTextSize(26);menu.setTextColor(Color.WHITE);menu.setGravity(android.view.Gravity.CENTER);menu.setContentDescription("Einstellungen und Hilfe");heading.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setOnClickListener(v->accountMenu(menu));TouchFeedback.apply(menu);root.addView(heading);
+        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=new TextView(this);menu.setText("⋮");menu.setTextSize(26);menu.setTextColor(Color.WHITE);menu.setGravity(android.view.Gravity.CENTER);menu.setContentDescription(AppText.text("Einstellungen und Hilfe"));heading.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setOnClickListener(v->accountMenu(menu));TouchFeedback.apply(menu);root.addView(heading);
         TextView subtitle = new TextView(this);
-        subtitle.setText("MYOPEL · ANMELDUNG & AKKUSTAND"); subtitle.setTextColor(ACCENT); subtitle.setTextSize(11); subtitle.setPadding(0, dp(6), 0, dp(14));
+        subtitle.setText(AppText.text("MYOPEL · ANMELDUNG & AKKUSTAND")); subtitle.setTextColor(ACCENT); subtitle.setTextSize(11); subtitle.setPadding(0, dp(6), 0, dp(14));
         root.addView(subtitle);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true); progress.setVisibility(View.INVISIBLE);
@@ -183,21 +185,21 @@ public final class MainActivity extends Activity {
         current = null;
         batteryText = null;
         scaffold();
-        text("Mit deinem Opel verbinden", 23, Color.WHITE);
-        text("Die offizielle Anmeldeseite öffnet sich im Handy-Browser. Danach kehrst du zu FahrzeugCockpit zurück. Dein Passwort wird nicht von FahrzeugCockpit gespeichert.", 15, MUTED);
-        text("Land deines MyOpel-Kontos", 13, MUTED);
+        text(AppText.text("Mit deinem Opel verbinden"), 23, Color.WHITE);
+        text(AppText.text("Die offizielle Anmeldeseite öffnet sich im Handy-Browser. Danach kehrst du zu FahrzeugCockpit zurück. Dein Passwort wird nicht von FahrzeugCockpit gespeichert."), 15, MUTED);
+        text(AppText.text("Land deines MyOpel-Kontos"), 13, MUTED);
         countryCodes = new ArrayList<>();
         java.util.Iterator<String> keys = config.optJSONObject("configs").keys();
         while (keys.hasNext()) countryCodes.add(keys.next());
         Collections.sort(countryCodes);
         countryCodes.remove("DE"); countryCodes.add(0, "DE");
         List<String> labels = new ArrayList<>();
-        for (String c : countryCodes) labels.add(new Locale("", c).getDisplayCountry(Locale.GERMAN) + " (" + c + ")");
+        for (String c : countryCodes) labels.add(new Locale("", c).getDisplayCountry(AppText.locale()) + " (" + c + ")");
         countries = new Spinner(this);
         countries.setAdapter(adapter(labels)); content.addView(countries); controls.add(countries);
-        button("Bei MyOpel anmelden", true, this::openOfficialLogin);
-        text("Anschließend richtet die App die Fernsteuerung ein. Den SMS-Code und deine bestehende Fernsteuerungs-PIN gibst du danach in der App ein.",15,MUTED);
-        text("Die Anmeldung bleibt nach einem Neustart und bei App-Updates erhalten. Eine neue Anmeldung ist nur nötig, wenn die Sitzung widerrufen wurde oder abgelaufen ist und sich nicht mehr erneuern lässt.", 13, MUTED);
+        button(AppText.text("Bei MyOpel anmelden"), true, this::openOfficialLogin);
+        text(AppText.text("Anschließend richtet die App die Fernsteuerung ein. Den SMS-Code und deine bestehende Fernsteuerungs-PIN gibst du danach in der App ein."),15,MUTED);
+        text(AppText.text("Die Anmeldung bleibt nach einem Neustart und bei App-Updates erhalten. Eine neue Anmeldung ist nur nötig, wenn die Sitzung widerrufen wurde oder abgelaufen ist und sich nicht mehr erneuern lässt."), 13, MUTED);
     }
     private String selectedCountry() { return countryCodes.get(countries.getSelectedItemPosition()); }
     private void openOfficialLogin() {
@@ -205,15 +207,15 @@ public final class MainActivity extends Activity {
     }
     private void startBrowserLogin(String country) {
         String state = UUID.randomUUID().toString();
-        job("Browser-Anmeldung vorbereiten …", () -> {
+        job(AppText.text("Browser-Anmeldung vorbereiten …"), () -> {
             String url = client.authorizationUrl(country, state);
             pendingAuthorization.start(country, state, System.currentTimeMillis());
             return () -> {
                 try {
-                    info("Anmeldung im Browser geöffnet. Falls Android nach einer App für die Rückleitung fragt, FahrzeugCockpit wählen. Ein gegebenenfalls angeforderter SMS-Code wird auf der Herstellerseite eingegeben.");
+                    info(AppText.text("Anmeldung im Browser geöffnet. Falls Android nach einer App für die Rückleitung fragt, FahrzeugCockpit wählen. Ein gegebenenfalls angeforderter SMS-Code wird auf der Herstellerseite eingegeben."));
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
                 } catch (android.content.ActivityNotFoundException e) {
-                    info("Kein Browser gefunden. Bitte einen Browser installieren.");
+                    info(AppText.text("Kein Browser gefunden. Bitte einen Browser installieren."));
                 }
             };
         });
@@ -232,14 +234,14 @@ public final class MainActivity extends Activity {
     private void captureLoginNotice(Intent intent){if(intent!=null&&intent.getBooleanExtra(AuthNotifications.EXTRA,false)){queuedLoginNotice=true;intent.removeExtra(AuthNotifications.EXTRA);}}
     private void drainLoginNotice(){
         if(!queuedLoginNotice||busy||isDestroyed()||client==null)return;queuedLoginNotice=false;
-        if(AuthNotifications.required(this)){showLogin();info(AuthenticationRequiredException.MESSAGE);}
-        else info("Die Anmeldung wurde bereits erneuert.");
+        if(AuthNotifications.required(this)){showLogin();info(AuthenticationRequiredException.message());}
+        else info(AppText.text("Die Anmeldung wurde bereits erneuert."));
     }
     private void drainBrowserCallback() {
         if (busy || client == null || queuedBrowserCallback == null) return;
         String url = queuedBrowserCallback;
         queuedBrowserCallback = null;
-        job("Browser-Anmeldung abschließen …", () -> {
+        job(AppText.text("Browser-Anmeldung abschließen …"), () -> {
             PendingAuthorization.Result result = pendingAuthorization.consume(url, client, System.currentTimeMillis());
             client.login(result.code, result.country);
             AuthNotifications.resolved(this);
@@ -249,14 +251,14 @@ public final class MainActivity extends Activity {
         });
     }
     private void exchange(String input, String country) {
-        job("Anmeldung abschließen …", () -> {
+        job(AppText.text("Anmeldung abschließen …"), () -> {
             client.login(input, country);
             AuthNotifications.resolved(this);
             return () -> { showDashboard(); loadVehicles(); };
         });
     }
     private void loadVehicles() {
-        job("Fahrzeuge abrufen …", () -> {
+        job(AppText.text("Fahrzeuge abrufen …"), () -> {
             List<StellantisClient.Vehicle> found = client.vehicles();
             return () -> {
                 String previous = current == null ? getSharedPreferences("dashboard", 0).getString("vehicle", "") : current.id;
@@ -271,7 +273,7 @@ public final class MainActivity extends Activity {
                 current = selected;
                 restoreVehicleValues();
                 showDashboard();
-                if (found.isEmpty()) info("Anmeldung erfolgreich. Im Konto wurden keine Fahrzeuge gefunden.");
+                if (found.isEmpty()) info(AppText.text("Anmeldung erfolgreich. Im Konto wurden keine Fahrzeuge gefunden."));
                 else { fetchBattery(); loadPicture(); }
             };
         });
@@ -299,7 +301,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void openMap(double latitude, double longitude) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + latitude + "," + longitude + "?q=" + latitude + "," + longitude + "(Mein%20Opel)"))); }
-                catch (Exception e) { info("Keine Karten-App gefunden."); }
+                catch (Exception e) { info(AppText.text("Keine Karten-App gefunden.")); }
             }
         }, true);
         root = dashboard;
@@ -334,34 +336,34 @@ public final class MainActivity extends Activity {
     }
     private void accountMenu(View anchor) {
         PopupMenu menu=new PopupMenu(this,anchor);
-        menu.getMenu().add(0,9,0,"Einstellungen");menu.getMenu().add(0,10,1,"Hilfe");
+        menu.getMenu().add(0,9,0,AppText.text("Einstellungen"));menu.getMenu().add(0,10,1,AppText.text("Hilfe"));
         menu.setOnMenuItemClickListener(item->{if(item.getItemId()==9)showBackgroundSettings();else if(item.getItemId()==10)LoginHelp.show(this);return true;});
         menu.show();
     }
     private void accountAction(int id){
-        if(busy){info("Bitte den laufenden Vorgang abwarten.");return;}
+        if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
             if (id == 1) {
                 String[] names = new String[vehicles.size()]; for (int i=0;i<names.length;i++) names[i]=vehicles.get(i).label();
-                new AlertDialog.Builder(this).setTitle("Fahrzeug wählen").setItems(names,(dialog,which)-> {
+                new AlertDialog.Builder(this).setTitle(AppText.text("Fahrzeug wählen")).setItems(names,(dialog,which)-> {
                     ChargingMonitor.stop(this);stopLive();vehicleEvents.clear();current=vehicles.get(which); snapshot=null; vehiclePicture=null; pictureRequestedFor=""; historyPoints=new ArrayList<>();
                     getSharedPreferences("dashboard",0).edit().putString("vehicle",current.id).apply();restoreVehicleValues();bindDashboard();fetchBattery();loadPicture();
-                }).setNegativeButton("Abbrechen",null).show();
+                }).setNegativeButton(AppText.text("Abbrechen"),null).show();
             } else if (id == 2) loadVehicles();
             else if (id == 3) {
-                List<String> labels = new ArrayList<>(); for (String c : countryCodes) labels.add(new Locale("",c).getDisplayCountry(Locale.GERMAN)+" ("+c+")");
-                new AlertDialog.Builder(this).setTitle("Land deines MyOpel-Kontos").setItems(labels.toArray(new String[0]),(dialog,position)->startBrowserLogin(countryCodes.get(position)))
-                        .setNegativeButton("Abbrechen",null).show();
-                info("Die bestehende Sitzung bleibt bis zu einer erfolgreichen neuen Anmeldung erhalten.");
+                List<String> labels = new ArrayList<>(); for (String c : countryCodes) labels.add(new Locale("",c).getDisplayCountry(AppText.locale())+" ("+c+")");
+                new AlertDialog.Builder(this).setTitle(AppText.text("Land deines MyOpel-Kontos")).setItems(labels.toArray(new String[0]),(dialog,position)->startBrowserLogin(countryCodes.get(position)))
+                        .setNegativeButton(AppText.text("Abbrechen"),null).show();
+                info(AppText.text("Die bestehende Sitzung bleibt bis zu einer erfolgreichen neuen Anmeldung erhalten."));
             } else if(id==5){
-                if(remoteReady)new AlertDialog.Builder(this).setTitle("Fernsteuerung neu einrichten?").setMessage("Dafür wird ein neuer SMS-Code angefordert. Die normale Anmeldung bleibt erhalten.")
-                    .setNegativeButton("Abbrechen",null).setPositiveButton("SMS anfordern",(dialog,which)->job("SMS-Code anfordern …",()->{remoteAuthorization.requestSms();return this::showRemoteForm;})).show();
+                if(remoteReady)new AlertDialog.Builder(this).setTitle(AppText.text("Fernsteuerung neu einrichten?")).setMessage(AppText.text("Dafür wird ein neuer SMS-Code angefordert. Die normale Anmeldung bleibt erhalten."))
+                    .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("SMS anfordern"),(dialog,which)->job(AppText.text("SMS-Code anfordern …"),()->{remoteAuthorization.requestSms();return this::showRemoteForm;})).show();
                 else startRemoteSetup();
             }
             else if(id==6) editVehicleName();
             else if(id==7) CrashReporter.show(this);
             else if(id==8) AboutDialog.show(this);
-            else if(id==4) new AlertDialog.Builder(this).setTitle("Anmeldung entfernen?").setMessage("Beim nächsten Mal ist eine neue Anmeldung erforderlich.")
-                    .setNegativeButton("Abbrechen",null).setPositiveButton("Abmelden",(dialog,which)->{new BackgroundSettings(this).disable();ChargingMonitor.stop(this);BackgroundJobs.configure(this);job("Abmelden …",()->{client.logout();AuthNotifications.resolved(this);remoteAuthorization.clear();remoteReady=false;remoteChecked=false;getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",false).apply();return this::showLogin;});}).show();
+            else if(id==4) new AlertDialog.Builder(this).setTitle(AppText.text("Anmeldung entfernen?")).setMessage(AppText.text("Beim nächsten Mal ist eine neue Anmeldung erforderlich."))
+                    .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Abmelden"),(dialog,which)->{new BackgroundSettings(this).disable();ChargingMonitor.stop(this);BackgroundJobs.configure(this);job(AppText.text("Abmelden …"),()->{client.logout();AuthNotifications.resolved(this);remoteAuthorization.clear();remoteReady=false;remoteChecked=false;getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",false).apply();return this::showLogin;});}).show();
     }
     private void settingsAction(LinearLayout form,String label,int id,java.util.List<TextView> actions){
         TextView action=new TextView(this);action.setText(label);action.setTextColor(Color.WHITE);action.setTextSize(16);action.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);action.setMinHeight(dp(48));action.setPadding(0,dp(8),0,dp(8));action.setOnClickListener(v->accountAction(id));TouchFeedback.apply(action);
@@ -379,16 +381,16 @@ public final class MainActivity extends Activity {
     }
     private void confirmHistoryDelete(){
         if(current==null)return;
-        if(busy){info("Bitte den laufenden Abruf abwarten und anschließend erneut löschen.");return;}
+        if(busy){info(AppText.text("Bitte den laufenden Abruf abwarten und anschließend erneut löschen."));return;}
         StellantisClient.Vehicle selected=current;
-        new AlertDialog.Builder(this).setTitle("Batterieverlauf löschen?")
-            .setMessage("Der gesamte gespeicherte Batterieverlauf des ausgewählten Fahrzeugs wird gelöscht, unabhängig vom angezeigten Zeitraum. Das kann nicht rückgängig gemacht werden. Neue Messwerte werden anschließend weiter erfasst.")
-            .setNegativeButton("Abbrechen",null).setPositiveButton("Löschen",(dialog,which)->{
+        new AlertDialog.Builder(this).setTitle(AppText.text("Batterieverlauf löschen?"))
+            .setMessage(AppText.text("Der gesamte gespeicherte Batterieverlauf des ausgewählten Fahrzeugs wird gelöscht, unabhängig vom angezeigten Zeitraum. Das kann nicht rückgängig gemacht werden. Neue Messwerte werden anschließend weiter erfasst."))
+            .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Löschen"),(dialog,which)->{
                 if(current==null||!selected.id.equals(current.id))return;
-                if(busy){info("Bitte den laufenden Abruf abwarten und anschließend erneut löschen.");return;}
-                job("Batterieverlauf löschen …",()->{history.deleteVehicle(selected.id);return ()->{
+                if(busy){info(AppText.text("Bitte den laufenden Abruf abwarten und anschließend erneut löschen."));return;}
+                job(AppText.text("Batterieverlauf löschen …"),()->{history.deleteVehicle(selected.id);return ()->{
                     if(current==null||!selected.id.equals(current.id))return;
-                    historyPoints=new ArrayList<>();bindDashboard();info("Batterieverlauf gelöscht. Neue Messwerte werden weiterhin erfasst.");
+                    historyPoints=new ArrayList<>();bindDashboard();info(AppText.text("Batterieverlauf gelöscht. Neue Messwerte werden weiterhin erfasst."));
                 };});
             }).show();
     }
@@ -396,19 +398,19 @@ public final class MainActivity extends Activity {
     private void loadHistory(HistoryRange range){loadHistory(HistorySelection.fixed(range));}
     private void loadHistory(HistorySelection selection){
         if(current==null||busy)return;StellantisClient.Vehicle selected=current;HistoryRange range=selection.resolve(LocalDate.now());
-        job("Verlauf laden …",()->{
+        job(AppText.text("Verlauf laden …"),()->{
             List<BatteryHistory.Point> points=history.range(selected.id,range);
-            if(!getSharedPreferences("dashboard",0).edit().putString("history_selection",selection.encode()).commit())throw new java.io.IOException("Zeitraumauswahl konnte nicht gespeichert werden.");
-            return ()->{if(current==null||!selected.id.equals(current.id))return;historySelection=selection;historyRange=range;historyPoints=points;bindDashboard();info("Verlauf: "+range.label());};
+            if(!getSharedPreferences("dashboard",0).edit().putString("history_selection",selection.encode()).commit())throw new java.io.IOException(AppText.text("Zeitraumauswahl konnte nicht gespeichert werden."));
+            return ()->{if(current==null||!selected.id.equals(current.id))return;historySelection=selection;historyRange=range;historyPoints=points;bindDashboard();info(AppText.text("Verlauf: ")+range.label());};
         });
     }
     private void chooseHistoryRange(){
         if(busy)return;
-        String[] choices={"Heute","Einzelnen Tag wählen","Von–bis wählen","Letzte Woche · 7 Tage bis heute","Letzter Monat · bis heute","Letztes Quartal · 3 Monate bis heute","Letztes Jahr · bis heute"};
-        new AlertDialog.Builder(this).setTitle("Zeitraum auswählen").setItems(choices,(dialog,which)->{
+        String[] choices={AppText.text("Heute"),AppText.text("Einzelnen Tag wählen"),AppText.text("Von–bis wählen"),AppText.text("Letzte Woche · 7 Tage bis heute"),AppText.text("Letzter Monat · bis heute"),AppText.text("Letztes Quartal · 3 Monate bis heute"),AppText.text("Letztes Jahr · bis heute")};
+        new AlertDialog.Builder(this).setTitle(AppText.text("Zeitraum auswählen")).setItems(choices,(dialog,which)->{
             LocalDate today=LocalDate.now();
             switch(which){case 0:loadHistory(HistorySelection.today());break;case 1:pickHistoryDate(historyRange.from,date->loadHistory(date));break;case 2:customHistoryRange();break;case 3:loadHistory(HistorySelection.preset(HistorySelection.Kind.WEEK));break;case 4:loadHistory(HistorySelection.preset(HistorySelection.Kind.MONTH));break;case 5:loadHistory(HistorySelection.preset(HistorySelection.Kind.QUARTER));break;default:loadHistory(HistorySelection.preset(HistorySelection.Kind.YEAR));}
-        }).setNegativeButton("Abbrechen",null).show();
+        }).setNegativeButton(AppText.text("Abbrechen"),null).show();
     }
     private void pickHistoryDate(LocalDate date,java.util.function.Consumer<LocalDate> result){
         android.app.DatePickerDialog picker=new android.app.DatePickerDialog(this,(view,y,m,d)->result.accept(LocalDate.of(y,m+1,d)),date.getYear(),date.getMonthValue()-1,date.getDayOfMonth());
@@ -419,8 +421,8 @@ public final class MainActivity extends Activity {
         TextView from=new TextView(this),to=new TextView(this),error=new TextView(this);
         for(TextView row:new TextView[]{from,to}){row.setTextSize(17);row.setTextColor(Color.WHITE);row.setMinHeight(dp(52));row.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(row);form.addView(row);}
         error.setTextColor(ACCENT);form.addView(error);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Von–bis wählen").setView(form).setNegativeButton("Abbrechen",null).setPositiveButton("Anzeigen",(d,w)->loadHistory(new HistoryRange(dates[0],dates[1]))).create();
-        Runnable update=()->{DateTimeFormatter format=DateTimeFormatter.ofPattern("dd.MM.yyyy");from.setText("Von: "+dates[0].format(format)+" ▾");to.setText("Bis: "+dates[1].format(format)+" ▾");boolean valid=!dates[0].isAfter(dates[1]);error.setText(valid?"Beide gewählten Tage sind eingeschlossen.":"Das Startdatum muss vor oder auf dem Enddatum liegen.");if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(valid);};
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(AppText.text("Von–bis wählen")).setView(form).setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Anzeigen"),(d,w)->loadHistory(new HistoryRange(dates[0],dates[1]))).create();
+        Runnable update=()->{DateTimeFormatter format=DateTimeFormatter.ofPattern(AppText.datePattern(),AppText.locale());from.setText(AppText.text("Von: ")+dates[0].format(format)+" ▾");to.setText(AppText.text("Bis: ")+dates[1].format(format)+" ▾");boolean valid=!dates[0].isAfter(dates[1]);error.setText(valid?AppText.text("Beide gewählten Tage sind eingeschlossen."):AppText.text("Das Startdatum muss vor oder auf dem Enddatum liegen."));if(dialog.isShowing())dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(valid);};
         from.setOnClickListener(v->pickHistoryDate(dates[0],date->{dates[0]=date;update.run();}));to.setOnClickListener(v->pickHistoryDate(dates[1],date->{dates[1]=date;update.run();}));dialog.setOnShowListener(d->update.run());dialog.show();
     }
     private void fetchBattery() {
@@ -431,7 +433,7 @@ public final class MainActivity extends Activity {
         HistoryRange resolvedRange=historySelection.resolve(LocalDate.now());
         if(!historyRange.equals(resolvedRange)){historyRange=resolvedRange;historyPoints=new ArrayList<>();bindDashboard();}
         StellantisClient.Vehicle selected = current;
-        job("Akkustand abrufen …", () -> {
+        job(AppText.text("Akkustand abrufen …"), () -> {
             VehicleSnapshot fresh = client.snapshot(selected);
             AuthNotifications.resolved(this);
             history.record(selected.id,fresh);
@@ -443,30 +445,30 @@ public final class MainActivity extends Activity {
                 try{
                     JSONObject found=client.lastTrip(selected);
                     if(found!=null){lastTrip=found;trips.save(selected.id,found);tripFailure="";}
-                    else tripFailure=lastTrip==null?"\nLetzte Fahrt: derzeit keine Fahrtdaten vom Fahrzeughersteller.":"\nLetzte Fahrt: gespeicherter Wert; derzeit keine neueren Fahrtdaten vom Fahrzeughersteller.";
-                }catch(Exception error){tripFailure="\nLetzte Fahrt: "+safeMessage(error)+(lastTrip==null?"":" Gespeicherter Fahrtwert bleibt erhalten.");}finally{tripFetchedAt=System.currentTimeMillis();}
+                    else tripFailure=lastTrip==null?AppText.text("\nLetzte Fahrt: derzeit keine Fahrtdaten vom Fahrzeughersteller."):AppText.text("\nLetzte Fahrt: gespeicherter Wert; derzeit keine neueren Fahrtdaten vom Fahrzeughersteller.");
+                }catch(Exception error){tripFailure=AppText.text("\nLetzte Fahrt: ")+safeMessage(error)+(lastTrip==null?"":AppText.text(" Gespeicherter Fahrtwert bleibt erhalten."));}finally{tripFetchedAt=System.currentTimeMillis();}
             }
             fresh=fresh.withTrip(lastTrip);VehicleSnapshot fetched=fresh;String tripInfo=tripFailure;
             JSONObject credentials=null;String remoteError="";
-            if(remoteReady)try{credentials=remoteAuthorization.credentials();}catch(Exception error){remoteError="\nFernsteuerung: "+safeMessage(error);}
+            if(remoteReady)try{credentials=remoteAuthorization.credentials();}catch(Exception error){remoteError=AppText.text("\nFernsteuerung: ")+safeMessage(error);}
             JSONObject liveCredentials=credentials;String remoteWarning=remoteError;
             return () -> {
                 if (current == null || !selected.id.equals(current.id)) return;
                 try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}historyPoints=fetchedHistory;bindDashboard();startMinuteMonitorIfCharging();
                 String received=java.time.LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-                info("Fahrzeugdaten: "+date(fetched.updatedAt)+"\nServerabfrage: "+received+remoteWarning+tripInfo);
+                info(AppText.text("Fahrzeugdaten: ")+date(fetched.updatedAt)+AppText.text("\nServerabfrage: ")+received+remoteWarning+tripInfo);
                 if(liveCredentials!=null)startLive(selected,liveCredentials);
                 checkRemoteSetup();
             };
         });
     }
-    private void notificationAccess(Runnable next){notificationAccess(next,()->info("Hintergrundüberwachung nicht aktiviert: Benachrichtigungen wurden nicht freigegeben."));}
+    private void notificationAccess(Runnable next){notificationAccess(next,()->info(AppText.text("Hintergrundüberwachung nicht aktiviert: Benachrichtigungen wurden nicht freigegeben.")));}
     private void notificationAccess(Runnable next,Runnable denied){
         if(ChargingMonitor.notificationsAllowed(this)){next.run();return;}
-        if(afterNotifications!=null){info("Bitte die laufende Freigabe abschließen.");return;}
-        new AlertDialog.Builder(this).setTitle("Benachrichtigungen freigeben")
-            .setMessage("Android fragt gleich nach der Erlaubnis für Benachrichtigungen. FahrzeugCockpit benötigt sie für die sichtbare Ladeüberwachung und Hinweise zum automatischen Ladestopp. Danach geht es hier weiter; deine Einstellungen bleiben geöffnet.")
-            .setNegativeButton("Abbrechen",(d,w)->denied.run()).setPositiveButton("Weiter",(d,w)->{
+        if(afterNotifications!=null){info(AppText.text("Bitte die laufende Freigabe abschließen."));return;}
+        new AlertDialog.Builder(this).setTitle(AppText.text("Benachrichtigungen freigeben"))
+            .setMessage(AppText.text("Android fragt gleich nach der Erlaubnis für Benachrichtigungen. FahrzeugCockpit benötigt sie für die sichtbare Ladeüberwachung und Hinweise zum automatischen Ladestopp. Danach geht es hier weiter; deine Einstellungen bleiben geöffnet."))
+            .setNegativeButton(AppText.text("Abbrechen"),(d,w)->denied.run()).setPositiveButton(AppText.text("Weiter"),(d,w)->{
                 afterNotifications=next;afterNotificationsDenied=denied;
                 try{requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},91);}catch(RuntimeException error){afterNotifications=null;afterNotificationsDenied=null;denied.run();}
             }).setOnCancelListener(d->denied.run()).show();
@@ -492,9 +494,9 @@ public final class MainActivity extends Activity {
     private void toggleAutomaticLimit(boolean enabled){
         if(current==null||busy)return;String id=current.id;BackgroundSettings settings=new BackgroundSettings(this);
         if(!enabled){settings.automatic(id,false);bindDashboard();return;}
-        if(!remoteReady){new AlertDialog.Builder(this).setTitle("Fernsteuerung erforderlich").setMessage("Bitte zuerst die Fernsteuerung einrichten.").setPositiveButton("Einrichten",(d,w)->startRemoteSetup()).setNegativeButton("Abbrechen",null).show();return;}
-        new AlertDialog.Builder(this).setTitle("Automatischen Ladestopp aktivieren?").setMessage("Beim gemeldeten Ladestand ab "+settings.limit(id)+" % darf FahrzeugCockpit automatisch einen Ladestopp senden. Hintergrundaufzeichnung wird ebenfalls aktiviert.\n\nWährend der Minutenüberwachung ist eine Benachrichtigung sichtbar. Android und verzögerte Fahrzeugdaten können zu Überschreitungen führen. Ohne laufende Minutenüberwachung erfolgt die Prüfung nur bei den normalen Abrufen (mindestens 15 Minuten). Die 80-%-Grenze im Fahrzeug bleibt separat.\n\nDie Minutenüberwachung endet spätestens nach fünf Stunden oder früher durch Android; danach erneut aktivieren.")
-            .setNegativeButton("Abbrechen",null).setPositiveButton("Aktivieren",(d,w)->notificationAccess(()->{
+        if(!remoteReady){new AlertDialog.Builder(this).setTitle(AppText.text("Fernsteuerung erforderlich")).setMessage(AppText.text("Bitte zuerst die Fernsteuerung einrichten.")).setPositiveButton(AppText.text("Einrichten"),(d,w)->startRemoteSetup()).setNegativeButton(AppText.text("Abbrechen"),null).show();return;}
+        new AlertDialog.Builder(this).setTitle(AppText.text("Automatischen Ladestopp aktivieren?")).setMessage(AppText.text("Beim gemeldeten Ladestand ab ")+settings.limit(id)+AppText.text(" % darf FahrzeugCockpit automatisch einen Ladestopp senden. Hintergrundaufzeichnung wird ebenfalls aktiviert.\n\nWährend der Minutenüberwachung ist eine Benachrichtigung sichtbar. Android und verzögerte Fahrzeugdaten können zu Überschreitungen führen. Ohne laufende Minutenüberwachung erfolgt die Prüfung nur bei den normalen Abrufen (mindestens 15 Minuten). Die 80-%-Grenze im Fahrzeug bleibt separat.\n\nDie Minutenüberwachung endet spätestens nach fünf Stunden oder früher durch Android; danach erneut aktivieren."))
+            .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Aktivieren"),(d,w)->notificationAccess(()->{
                 if(current==null||!id.equals(current.id))return;
                 settings.prefs.edit().putBoolean("enabled",true).apply();settings.automatic(id,true);BackgroundJobs.configure(this);bindDashboard();
                 ChargingMonitor.start(this);fetchBattery(true);
@@ -503,21 +505,22 @@ public final class MainActivity extends Activity {
     private void showBackgroundSettings(){
         BackgroundSettings settings=new BackgroundSettings(this);LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(10),dp(20),dp(12));
         TextView version=new TextView(this);version.setText("FahrzeugCockpit · Version "+AppVersion.name(this));version.setTextSize(13);version.setTextColor(MUTED);version.setPadding(0,0,0,dp(10));form.addView(version);
+        TextView language=new TextView(this);language.setText(AppText.text("Sprache / Language")+" · "+(AppText.english()?"English":"Deutsch"));language.setTextColor(Color.WHITE);language.setTextSize(16);language.setMinHeight(dp(48));language.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(language);form.addView(language);
         java.util.List<TextView> actions=new ArrayList<>();
-        settingsAction(form,"Fahrzeug wählen",1,actions);settingsAction(form,"Fahrzeugname",6,actions);settingsAction(form,"Fahrzeugliste neu laden",2,actions);
-        settingsAction(form,"Bei MyOpel erneut anmelden",3,actions);settingsAction(form,remoteReady?"Fernsteuerung erneuern":"Fernsteuerung einrichten",5,actions);settingsAction(form,"Abmelden",4,actions);
-        Switch enabled=new Switch(this);enabled.setTextSize(16);enabled.setTextColor(Color.WHITE);enabled.setText("Hintergrundaufzeichnung");enabled.setChecked(settings.enabled());form.addView(enabled);
-        TextView activation=new TextView(this);activation.setTextColor(ACCENT);activation.setText(settings.enabled()?"Hintergrundaufzeichnung aktiviert":"Hintergrundaufzeichnung ausgeschaltet");activation.setPadding(0,dp(6),0,dp(8));form.addView(activation);
+        settingsAction(form,AppText.text("Fahrzeug wählen"),1,actions);settingsAction(form,AppText.text("Fahrzeugname"),6,actions);settingsAction(form,AppText.text("Fahrzeugliste neu laden"),2,actions);
+        settingsAction(form,AppText.text("Bei MyOpel erneut anmelden"),3,actions);settingsAction(form,remoteReady?AppText.text("Fernsteuerung erneuern"):AppText.text("Fernsteuerung einrichten"),5,actions);settingsAction(form,AppText.text("Abmelden"),4,actions);
+        Switch enabled=new Switch(this);enabled.setTextSize(16);enabled.setTextColor(Color.WHITE);enabled.setText(AppText.text("Hintergrundaufzeichnung"));enabled.setChecked(settings.enabled());form.addView(enabled);
+        TextView activation=new TextView(this);activation.setTextColor(ACCENT);activation.setText(settings.enabled()?AppText.text("Hintergrundaufzeichnung aktiviert"):AppText.text("Hintergrundaufzeichnung ausgeschaltet"));activation.setPadding(0,dp(6),0,dp(8));form.addView(activation);
         backgroundPowerStatus=new TextView(this);backgroundPowerStatus.setText(BackgroundPower.status(this));backgroundPowerStatus.setTextColor(MUTED);backgroundPowerStatus.setTextSize(12);backgroundPowerStatus.setPadding(0,dp(6),0,dp(6));form.addView(backgroundPowerStatus);
-        TextView energy=new TextView(this);energy.setText("Android-Energieeinstellungen →");energy.setTextColor(ACCENT);energy.setTextSize(16);energy.setMinHeight(dp(48));energy.setGravity(android.view.Gravity.CENTER_VERTICAL);energy.setOnClickListener(v->BackgroundPower.show(this));TouchFeedback.apply(energy);form.addView(energy);
-        long lastAttempt=settings.prefs.getLong("last_job_attempt",0);if(lastAttempt>0){TextView diagnostic=new TextView(this);diagnostic.setText("Letzter Android-Hintergrundauftrag: "+date(java.time.Instant.ofEpochMilli(lastAttempt).toString())+"\n"+settings.prefs.getString("job_status",""));diagnostic.setTextColor(MUTED);diagnostic.setTextSize(12);form.addView(diagnostic);}
-        TextView intervalLabel=new TextView(this);intervalLabel.setText("Normales Abrufintervall");intervalLabel.setTextColor(MUTED);intervalLabel.setPadding(0,dp(10),0,dp(4));form.addView(intervalLabel);
-        long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText("Letzter Hintergrundabruf: "+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+settings.prefs.getString("poll_status",""));form.addView(last);}
-        Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList("15 Minuten","30 Minuten","60 Minuten")));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
-        TextView backgroundLog=new TextView(this);backgroundLog.setText("Hintergrundprotokoll");backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
-        settingsAction(form,"Fehlerbericht",7,actions);settingsAction(form,"Über die App & Lizenzen",8,actions);
+        TextView energy=new TextView(this);energy.setText(AppText.text("Android-Energieeinstellungen →"));energy.setTextColor(ACCENT);energy.setTextSize(16);energy.setMinHeight(dp(48));energy.setGravity(android.view.Gravity.CENTER_VERTICAL);energy.setOnClickListener(v->BackgroundPower.show(this));TouchFeedback.apply(energy);form.addView(energy);
+        long lastAttempt=settings.prefs.getLong("last_job_attempt",0);if(lastAttempt>0){TextView diagnostic=new TextView(this);diagnostic.setText(AppText.text("Letzter Android-Hintergrundauftrag: ")+date(java.time.Instant.ofEpochMilli(lastAttempt).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("job_status","")));diagnostic.setTextColor(MUTED);diagnostic.setTextSize(12);form.addView(diagnostic);}
+        TextView intervalLabel=new TextView(this);intervalLabel.setText(AppText.text("Normales Abrufintervall"));intervalLabel.setTextColor(MUTED);intervalLabel.setPadding(0,dp(10),0,dp(4));form.addView(intervalLabel);
+        long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText(AppText.text("Letzter Hintergrundabruf: ")+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("poll_status","")));form.addView(last);}
+        Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
+        TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Hintergrundprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
+        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
-        AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle("Einstellungen").setView(scroll).setNegativeButton("Schließen",null).setPositiveButton("Speichern",null).create();
+        AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
         int[] actionIds={1,6,2,3,5,4,7,8};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
         settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             boolean requested=enabled.isChecked();int minutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
@@ -525,46 +528,55 @@ public final class MainActivity extends Activity {
             Runnable save=()->{
                 try{
                     if(requested)settings.prefs.edit().putBoolean("enabled",true).putBoolean("monitor_paused",false).putInt("minutes",minutes).apply();else{settings.disable();ChargingMonitor.stop(this);}
-                    BackgroundJobs.configure(this);bindDashboard();startMinuteMonitorIfCharging();activation.setText(requested?"Hintergrundaufzeichnung aktiviert":"Hintergrundaufzeichnung ausgeschaltet");
-                }catch(Exception error){settings.disable();ChargingMonitor.stop(this);try{BackgroundJobs.configure(this);}catch(Exception ignored){}enabled.setChecked(false);activation.setText("Hintergrundaufzeichnung nicht aktiviert: Planung fehlgeschlagen.");}
+                    BackgroundJobs.configure(this);bindDashboard();startMinuteMonitorIfCharging();activation.setText(requested?AppText.text("Hintergrundaufzeichnung aktiviert"):AppText.text("Hintergrundaufzeichnung ausgeschaltet"));
+                }catch(Exception error){settings.disable();ChargingMonitor.stop(this);try{BackgroundJobs.configure(this);}catch(Exception ignored){}enabled.setChecked(false);activation.setText(AppText.text("Hintergrundaufzeichnung nicht aktiviert: Planung fehlgeschlagen."));}
                 finally{if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);}
             };
-            Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?"Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben.":"Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben.");if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);};
-            if(requested&&!ChargingMonitor.notificationsAllowed(this)){activation.setText("Benachrichtigungsfreigabe wird benötigt …");notificationAccess(save,denied);}else save.run();
+            Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?AppText.text("Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben."):AppText.text("Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben."));if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);};
+            if(requested&&!ChargingMonitor.notificationsAllowed(this)){activation.setText(AppText.text("Benachrichtigungsfreigabe wird benötigt …"));notificationAccess(save,denied);}else save.run();
         }));
+        language.setOnClickListener(v->{
+            if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
+            new AlertDialog.Builder(this).setTitle("Sprache / Language").setSingleChoiceItems(new String[]{"Deutsch","English"},AppText.english()?1:0,(dialog,which)->{
+                String selected=which==1?"en":"de";
+                if(AppText.english()==(which==1)){dialog.dismiss();return;}
+                if(!AppLanguage.save(this,selected)){Toast.makeText(this,AppText.text("Die Sprache konnte nicht gespeichert werden."),Toast.LENGTH_LONG).show();return;}
+                dialog.dismiss();settingsDialog.dismiss();ChargingMonitor.languageChanged();AuthNotifications.languageChanged(this);recreate();
+            }).setNegativeButton(AppText.text("Abbrechen"),null).show();
+        });
         settingsDialog.show();
     }
     private void editVehicleName(){
-        if(current==null)return;String id=current.id;EditText name=new EditText(this);name.setSingleLine(true);name.setHint("Mein Fahrzeug");name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(20)});
+        if(current==null)return;String id=current.id;EditText name=new EditText(this);name.setSingleLine(true);name.setHint(AppText.text("Mein Fahrzeug"));name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(20)});
         name.setText(getSharedPreferences("dashboard",0).getString("name_"+id,""));
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),0,dp(20),0);form.addView(name);
-        TextView count=new TextView(this);count.setGravity(android.view.Gravity.END);count.setTextColor(MUTED);count.setText(name.length()+" / 20 Zeichen");form.addView(count);
-        name.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int length,int after){}public void onTextChanged(CharSequence s,int start,int before,int length){count.setText(s.length()+" / 20 Zeichen");}public void afterTextChanged(android.text.Editable s){}});
-        new AlertDialog.Builder(this).setTitle("Fahrzeugname").setView(form).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",(dialog,which)->{
+        TextView count=new TextView(this);count.setGravity(android.view.Gravity.END);count.setTextColor(MUTED);count.setText(name.length()+AppText.text(" / 20 Zeichen"));form.addView(count);
+        name.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int length,int after){}public void onTextChanged(CharSequence s,int start,int before,int length){count.setText(s.length()+AppText.text(" / 20 Zeichen"));}public void afterTextChanged(android.text.Editable s){}});
+        new AlertDialog.Builder(this).setTitle(AppText.text("Fahrzeugname")).setView(form).setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Speichern"),(dialog,which)->{
             getSharedPreferences("dashboard",0).edit().putString("name_"+id,name.getText().toString().trim()).apply();bindDashboard();
         }).show();
     }
     private void checkRemoteSetup(){
         if(remoteChecked||remoteWizard||remoteSetupQueued||busy||current==null)return;remoteChecked=true;
         if(!remoteReady&&!getSharedPreferences("dashboard",0).getBoolean("remote_setup_deferred",false)){
-            job("Fernsteuerungs-Einrichtung prüfen …",()->{
+            job(AppText.text("Fernsteuerungs-Einrichtung prüfen …"),()->{
                 boolean pending=remoteAuthorization.hasPendingSms();
                 return ()->{if(pending)showRemoteForm();else if(!getSharedPreferences("dashboard",0).getBoolean("remote_setup_attempted",false))startRemoteSetup();};
             });
         }
     }
     private void startRemoteSetup(){
-        if(busy){remoteSetupQueued=true;Toast.makeText(this,"Fernsteuerung wird nach dem laufenden Abruf eingerichtet.",Toast.LENGTH_SHORT).show();return;}
+        if(busy){remoteSetupQueued=true;Toast.makeText(this,AppText.text("Fernsteuerung wird nach dem laufenden Abruf eingerichtet."),Toast.LENGTH_SHORT).show();return;}
         remoteSetupQueued=false;
         getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",false).putBoolean("remote_setup_attempted",true).apply();
         showRemoteForm();
-        job("Fernsteuerung vorbereiten …",()->{
+        job(AppText.text("Fernsteuerung vorbereiten …"),()->{
             if(remoteAuthorization.enrolled()){
                 remoteAuthorization.credentials();remoteReady=true;
-                return ()->{showDashboard();info("Fernsteuerung ist bereits aktiviert.");fetchBattery();};
+                return ()->{showDashboard();info(AppText.text("Fernsteuerung ist bereits aktiviert."));fetchBattery();};
             }
             if(!remoteAuthorization.hasPendingSms())remoteAuthorization.requestSms();
-            return ()->info("Der SMS-Code wurde angefordert. Bitte den empfangenen Code und deine bestehende Fernsteuerungs-PIN eingeben.");
+            return ()->info(AppText.text("Der SMS-Code wurde angefordert. Bitte den empfangenen Code und deine bestehende Fernsteuerungs-PIN eingeben."));
         });
     }
     private void drainRemoteSetup(){if(remoteSetupQueued&&!busy){remoteSetupQueued=false;startRemoteSetup();}}
@@ -576,17 +588,17 @@ public final class MainActivity extends Activity {
     private void showRemoteForm(){
         stopLive();
         dashboard=null;remoteWizard=true;getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);scaffold();
-        text("Fernsteuerung aktivieren",23,Color.WHITE);
-        text("Hier richtest du die Fernsteuerung mit einem SMS-Code an deine hinterlegte Handynummer und deiner bestehenden MyOpel-Fernsteuerungs-PIN ein. Der Status der SMS-Anforderung steht oben.",15,MUTED);
-        smsInput=secretInput("SMS-Code",false);pinInput=secretInput("Bestehende Fernsteuerungs-PIN",true);
-        button("Fernsteuerung aktivieren",true,()->{
+        text(AppText.text("Fernsteuerung aktivieren"),23,Color.WHITE);
+        text(AppText.text("Hier richtest du die Fernsteuerung mit einem SMS-Code an deine hinterlegte Handynummer und deiner bestehenden MyOpel-Fernsteuerungs-PIN ein. Der Status der SMS-Anforderung steht oben."),15,MUTED);
+        smsInput=secretInput(AppText.text("SMS-Code"),false);pinInput=secretInput(AppText.text("Bestehende Fernsteuerungs-PIN"),true);
+        button(AppText.text("Fernsteuerung aktivieren"),true,()->{
             String sms=smsInput.getText().toString().trim(),pin=pinInput.getText().toString();
-            if(sms.isEmpty()||!pin.matches("[0-9]{4,8}")){info("Bitte SMS-Code und die bestehende Fernsteuerungs-PIN eingeben.");return;}
-            job("Fernsteuerung freigeben …",()->{remoteAuthorization.activate(sms,pin);remoteReady=true;return ()->{smsInput.setText("");pinInput.setText("");showDashboard();info("Fernsteuerung aktiviert. Du kannst jetzt Aufwecken als ersten Befehl testen.");fetchBattery();};});
+            if(sms.isEmpty()||!pin.matches("[0-9]{4,8}")){info(AppText.text("Bitte SMS-Code und die bestehende Fernsteuerungs-PIN eingeben."));return;}
+            job(AppText.text("Fernsteuerung freigeben …"),()->{remoteAuthorization.activate(sms,pin);remoteReady=true;return ()->{smsInput.setText("");pinInput.setText("");showDashboard();info(AppText.text("Fernsteuerung aktiviert. Du kannst jetzt Aufwecken als ersten Befehl testen."));fetchBattery();};});
         });
-        button("Neuen SMS-Code anfordern",false,()->job("Neuen SMS-Code anfordern …",()->{remoteAuthorization.requestSms();return ()->info("Ein neuer SMS-Code wurde angefordert.");}));
-        button("Später fortsetzen",false,()->{getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",true).apply();showDashboard();info("Die Fahrzeugdaten bleiben verfügbar. Die Fernsteuerung kannst du im Menü einrichten.");});
-        text("SMS-Code und PIN werden nicht protokolliert. Die Berechtigungen werden verschlüsselt gespeichert; eine erneute SMS ist im Normalbetrieb nicht erforderlich.",13,MUTED);
+        button(AppText.text("Neuen SMS-Code anfordern"),false,()->job(AppText.text("Neuen SMS-Code anfordern …"),()->{remoteAuthorization.requestSms();return ()->info(AppText.text("Ein neuer SMS-Code wurde angefordert."));}));
+        button(AppText.text("Später fortsetzen"),false,()->{getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",true).apply();showDashboard();info(AppText.text("Die Fahrzeugdaten bleiben verfügbar. Die Fernsteuerung kannst du im Menü einrichten."));});
+        text(AppText.text("SMS-Code und PIN werden nicht protokolliert. Die Berechtigungen werden verschlüsselt gespeichert; eine erneute SMS ist im Normalbetrieb nicht erforderlich."),13,MUTED);
     }
     private void startLive(StellantisClient.Vehicle vehicle,JSONObject credentials){
         if(!resumed||dashboard==null||current==null||!current.id.equals(vehicle.id))return;
@@ -598,43 +610,43 @@ public final class MainActivity extends Activity {
             if(isDestroyed()||generation!=liveGeneration||dashboard==null||current==null||!current.id.equals(vehicle.id))return;
             if(vehicleEvents.accept(event,vehicle.vin))try{
                 JSONObject doors=event.optJSONObject("doors_state");int code=doors==null?-1:doors.optInt("doors_locking_state",-1);
-                liveState=code==1||code==3?"Verbunden; Verriegelungsmeldung empfangen.":"Verbunden; Fahrzeugmeldung ohne eindeutigen Verriegelungswert empfangen.";
+                liveState=code==1||code==3?AppText.text("Verbunden; Verriegelungsmeldung empfangen."):AppText.text("Verbunden; Fahrzeugmeldung ohne eindeutigen Verriegelungswert empfangen.");
                 snapshot=vehicleEvents.apply(snapshot);bindDashboard();
             }catch(Exception ignored){}
-            else{liveState="Verbunden; Fahrzeugmeldung konnte nicht als neuer Status übernommen werden.";dashboard.live(liveState);}
+            else{liveState=AppText.text("Verbunden; Fahrzeugmeldung konnte nicht als neuer Status übernommen werden.");dashboard.live(liveState);}
         }),status->runOnUiThread(()->{if(!isDestroyed()&&generation==liveGeneration&&dashboard!=null){liveState=status;dashboard.live(status);}}));
     }
     private void stopLive(){liveGeneration++;if(liveConnection!=null){liveConnection.close();liveConnection=null;}liveState="";}
     private void confirmCommand(RemoteCommand command){
         if(busy||current==null)return;
         StellantisClient.Vehicle vehicle=current;VehicleSnapshot state=snapshot;
-        new AlertDialog.Builder(this).setTitle(command.confirmation()).setMessage(remoteReady?"Soll der Befehl jetzt an dein Fahrzeug gesendet werden?":"Dafür muss zuerst die Fernsteuerung eingerichtet werden. Es wird jetzt noch kein Fahrzeugbefehl gesendet.")
-                .setNegativeButton("Abbrechen",null).setPositiveButton(remoteReady?"Senden":"Einrichten",(dialog,which)->{
+        new AlertDialog.Builder(this).setTitle(command.confirmation()).setMessage(remoteReady?AppText.text("Soll der Befehl jetzt an dein Fahrzeug gesendet werden?"):AppText.text("Dafür muss zuerst die Fernsteuerung eingerichtet werden. Es wird jetzt noch kein Fahrzeugbefehl gesendet."))
+                .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(remoteReady?AppText.text("Senden"):AppText.text("Einrichten"),(dialog,which)->{
                     if(!remoteReady){startRemoteSetup();return;}
-                    try{command.parameters(state);}catch(Exception error){new AlertDialog.Builder(this).setTitle("Befehl nicht gesendet").setMessage(safeMessage(error)).setPositiveButton("OK",null).show();return;}
-                    commandInFlight=command.label;
-                    updateCommandStatus(command.label+": wird vorbereitet …");
-                    job(command.label+" …",()->{
+                    try{command.parameters(state);}catch(Exception error){new AlertDialog.Builder(this).setTitle(AppText.text("Befehl nicht gesendet")).setMessage(safeMessage(error)).setPositiveButton("OK",null).show();return;}
+                    commandInFlight=command.label();
+                    updateCommandStatus(command.label()+AppText.text(": wird vorbereitet …"));
+                    job(command.label()+" …",()->{
                     JSONObject credentials=remoteAuthorization.credentials();
                     RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,state,status->runOnUiThread(()->{if(!isDestroyed())updateCommandStatus(status);}));
-                    return ()->{commandInFlight="";updateCommandStatus(result.message);if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy)fetchBattery();},10000);else new AlertDialog.Builder(this).setTitle("Befehlsrückmeldung").setMessage(result.message).setPositiveButton("OK",null).show();};
+                    return ()->{commandInFlight="";updateCommandStatus(result.message);if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy)fetchBattery();},10000);else new AlertDialog.Builder(this).setTitle(AppText.text("Befehlsrückmeldung")).setMessage(result.message).setPositiveButton("OK",null).show();};
                 });}).show();
     }
     private void updateCommandStatus(String status){lastCommand=status;if(dashboard!=null)dashboard.remote(remoteReady,status);info(status);}
     private static String chargingLabel(String state) {
         switch (state) {
-            case "InProgress": return "Wird geladen";
-            case "Stopped": return "Gestoppt";
-            case "Finished": return "Abgeschlossen";
-            case "Disconnected": return "Nicht angeschlossen";
-            case "Failure": return "Ladefehler";
-            default: return state.isEmpty() ? "Nicht verfügbar" : state;
+            case "InProgress": return AppText.text("Wird geladen");
+            case "Stopped": return AppText.text("Gestoppt");
+            case "Finished": return AppText.text("Abgeschlossen");
+            case "Disconnected": return AppText.text("Nicht angeschlossen");
+            case "Failure": return AppText.text("Ladefehler");
+            default: return state.isEmpty() ? AppText.text("Nicht verfügbar") : state;
         }
     }
     private static String date(String value) {
-        if (value.isEmpty()) return "Zeitpunkt nicht verfügbar";
-        try { return OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss")); }
-        catch (Exception e) { return "Zeitpunkt nicht verfügbar"; }
+        if (value.isEmpty()) return AppText.text("Zeitpunkt nicht verfügbar");
+        try { return OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(AppText.datePattern()+" HH:mm:ss",AppText.locale())); }
+        catch (Exception e) { return AppText.text("Zeitpunkt nicht verfügbar"); }
     }
     private ArrayAdapter<String> adapter(List<String> entries) {
         ArrayAdapter<String> result = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, entries);
@@ -660,9 +672,9 @@ public final class MainActivity extends Activity {
                     info(safe);
                     if(!commandInFlight.isEmpty()){
                         commandInFlight="";updateCommandStatus(safe);
-                        new AlertDialog.Builder(this).setTitle("Fernbefehl fehlgeschlagen").setMessage(safe).setPositiveButton("OK",null).show();
+                        new AlertDialog.Builder(this).setTitle(AppText.text("Fernbefehl fehlgeschlagen")).setMessage(safe).setPositiveButton("OK",null).show();
                     }
-                    if(remoteWizard&&sessionExists[0])new AlertDialog.Builder(this).setTitle("Fernsteuerung: Anfrage fehlgeschlagen").setMessage(safe).setPositiveButton("OK",null).show();
+                    if(remoteWizard&&sessionExists[0])new AlertDialog.Builder(this).setTitle(AppText.text("Fernsteuerung: Anfrage fehlgeschlagen")).setMessage(safe).setPositiveButton("OK",null).show();
                     drainBrowserCallback();
                     drainRemoteSetup();drainLoginNotice();
                 });
@@ -672,10 +684,10 @@ public final class MainActivity extends Activity {
     private static String safeMessage(Exception e) {
         if (e instanceof StellantisClient.ApiException || e instanceof IllegalArgumentException) return e.getMessage();
         if (e instanceof java.io.IOException) return ConnectionFailure.describe(e);
-        if (e instanceof java.security.GeneralSecurityException) return "Die gespeicherte Anmeldung konnte nicht entschlüsselt werden.";
-        if (e instanceof org.json.JSONException) return "Unerwartetes Antwortformat vom Fahrzeughersteller. Bitte später erneut versuchen.";
+        if (e instanceof java.security.GeneralSecurityException) return AppText.text("Die gespeicherte Anmeldung konnte nicht entschlüsselt werden.");
+        if (e instanceof org.json.JSONException) return AppText.text("Unerwartetes Antwortformat vom Fahrzeughersteller. Bitte später erneut versuchen.");
         // Internal errors may contain tokens or URLs; never display raw exception strings.
-        return "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.";
+        return AppText.text("Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.");
     }
     private void setBusy(boolean value) {
         busy = value;

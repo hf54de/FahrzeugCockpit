@@ -12,7 +12,8 @@ enum RemoteCommand {
     LIMIT80_ON("80-%-Ladegrenze aktivieren","/VehCharge/limit"),LIMIT80_OFF("80-%-Ladegrenze deaktivieren","/VehCharge/limit");
     final String label,service;
     RemoteCommand(String label,String service){this.label=label;this.service=service;}
-    String confirmation(){switch(this){case UNLOCK:return "Fahrzeug wirklich entriegeln?";case LOCK:return "Fahrzeug wirklich verriegeln?";case CLIMATE_START:return "Klima wirklich starten?";case CLIMATE_STOP:return "Klima wirklich stoppen?";case CHARGE_START:return "Laden wirklich starten?";case CHARGE_STOP:return "Laden wirklich stoppen?";case LIMIT80_ON:return "80-%-Ladegrenze im Fahrzeug aktivieren?";case LIMIT80_OFF:return "80-%-Ladegrenze im Fahrzeug deaktivieren?";default:return label+"?";}}
+    String label(){return AppText.text(label);}
+    String confirmation(){switch(this){case UNLOCK:return AppText.text("Fahrzeug wirklich entriegeln?");case LOCK:return AppText.text("Fahrzeug wirklich verriegeln?");case CLIMATE_START:return AppText.text("Klima wirklich starten?");case CLIMATE_STOP:return AppText.text("Klima wirklich stoppen?");case CHARGE_START:return AppText.text("Laden wirklich starten?");case CHARGE_STOP:return AppText.text("Laden wirklich stoppen?");case LIMIT80_ON:return AppText.text("80-%-Ladegrenze im Fahrzeug aktivieren?");case LIMIT80_OFF:return AppText.text("80-%-Ladegrenze im Fahrzeug deaktivieren?");default:return label()+"?";}}
     JSONObject parameters(VehicleSnapshot snapshot) throws Exception {
         JSONObject payload=new JSONObject();
         switch(this){
@@ -22,7 +23,7 @@ enum RemoteCommand {
             case HORN:return payload.put("nb_horn","2").put("action","activate");
             case LIGHTS:return payload.put("duration","10").put("action","activate");
             case CHARGE_START:case CHARGE_STOP:
-                if(snapshot==null)throw new IllegalArgumentException("Bitte zuerst die Fahrzeugdaten aktualisieren.");
+                if(snapshot==null)throw new IllegalArgumentException(AppText.text("Bitte zuerst die Fahrzeugdaten aktualisieren."));
                 String time="";JSONArray energies=snapshot.raw.optJSONArray("energies");
                 if(energies!=null)for(int i=0;i<energies.length();i++){
                     JSONObject energy=energies.optJSONObject(i);if(energy==null||!"Electric".equalsIgnoreCase(energy.optString("type")))continue;
@@ -33,7 +34,7 @@ enum RemoteCommand {
                 try {if(time.startsWith("P")){Duration duration=Duration.parse(time);hour=(int)duration.toHours();minute=(int)(duration.toMinutes()%60);}
                     else {String[] parts=time.split(":");hour=Integer.parseInt(parts[0]);minute=Integer.parseInt(parts[1]);}
                     if(hour<0||hour>23||minute<0||minute>59)throw new IllegalArgumentException();
-                }catch(Exception error){throw new IllegalArgumentException("Der Fahrzeughersteller liefert keine gültige Lade-Startzeit. Der Ladebefehl kann damit noch nicht gesendet werden.");}
+                }catch(Exception error){throw new IllegalArgumentException(AppText.text("Der Fahrzeughersteller liefert keine gültige Lade-Startzeit. Der Ladebefehl kann damit noch nicht gesendet werden."));}
                 return payload.put("program",new JSONObject().put("hour",hour).put("minute",minute)).put("type",this==CHARGE_START?"immediate":"delayed");
             case CLIMATE_START:case CLIMATE_STOP:
                 JSONObject programs=new JSONObject();
@@ -51,7 +52,7 @@ enum RemoteCommand {
                     }
                 }
                 return payload.put("asap",this==CLIMATE_START?"activate":"deactivate").put("programs",programs);
-            default:throw new IllegalArgumentException("Unbekannter Fahrzeugbefehl.");
+            default:throw new IllegalArgumentException(AppText.text("Unbekannter Fahrzeugbefehl."));
         }
     }
 }

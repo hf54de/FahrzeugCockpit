@@ -25,7 +25,7 @@ final class PollEngine {
         VehicleSnapshot withTrip=fresh.withTrip(new LastTripStore(context).read(vehicle.id));
         VehicleSnapshot merged=LastVehicleStore.merge(cache.read(vehicle.id),events.apply(withTrip));cache.save(vehicle.id,merged);new LastLockStore(context).save(vehicle.id,merged);
         try(BatteryHistory history=new BatteryHistory(context)){history.record(vehicle.id,fresh);}
-        settings.prefs.edit().putLong("last_poll",System.currentTimeMillis()).putString("poll_status","Fahrzeugwerte gespeichert.").apply();
+        settings.prefs.edit().putLong("last_poll",System.currentTimeMillis()).putString("poll_status",AppText.text("Fahrzeugwerte gespeichert.")).apply();
         VehicleAutomation.evaluate(context,AppRuntime.remote(context,client),vehicle,fresh,allowed);
         if(promptFastMonitor&&settings.enabled()&&!settings.prefs.getBoolean("monitor_paused",false)&&"InProgress".equals(fresh.charging)&&!ChargingMonitor.active)ChargingMonitor.offer(context);
         return fresh;
