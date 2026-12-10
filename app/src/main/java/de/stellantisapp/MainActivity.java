@@ -62,6 +62,7 @@ public final class MainActivity extends Activity {
     private Runnable afterNotificationsDenied;
     private Runnable pendingPermissionOutcome;
     private TextView backgroundPowerStatus;
+    private AppUpdater updater;
     private DashboardView dashboard;
     private VehicleSnapshot snapshot;
     private JSONObject lastTrip;
@@ -86,6 +87,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        updater=new AppUpdater(this);
         CrashReporter.install(this);
         captureLoginNotice(getIntent());
         historySelection=HistorySelection.restore(getSharedPreferences("dashboard",0).getString("history_selection",""));
@@ -362,6 +364,7 @@ public final class MainActivity extends Activity {
             else if(id==6) editVehicleName();
             else if(id==7) CrashReporter.show(this);
             else if(id==8) AboutDialog.show(this);
+            else if(id==11) updater.check();
             else if(id==4) new AlertDialog.Builder(this).setTitle(AppText.text("Anmeldung entfernen?")).setMessage(AppText.text("Beim nächsten Mal ist eine neue Anmeldung erforderlich."))
                     .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Abmelden"),(dialog,which)->{new BackgroundSettings(this).disable();ChargingMonitor.stop(this);BackgroundJobs.configure(this);job(AppText.text("Abmelden …"),()->{client.logout();AuthNotifications.resolved(this);remoteAuthorization.clear();remoteReady=false;remoteChecked=false;getSharedPreferences("dashboard",0).edit().putBoolean("remote_setup_deferred",false).apply();return this::showLogin;});}).show();
     }
@@ -518,10 +521,10 @@ public final class MainActivity extends Activity {
         long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText(AppText.text("Letzter Hintergrundabruf: ")+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("poll_status","")));form.addView(last);}
         Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
         TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Hintergrundprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
-        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
+        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);settingsAction(form,AppText.text("Nach Updates suchen"),11,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
         AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
-        int[] actionIds={1,6,2,3,5,4,7,8};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
+        int[] actionIds={1,6,2,3,5,4,7,8,11};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
         settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             boolean requested=enabled.isChecked();int minutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
             settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
@@ -697,6 +700,7 @@ public final class MainActivity extends Activity {
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onResume() {super.onResume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onResume() {super.onResume();if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

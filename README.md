@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.14**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.15**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -20,6 +20,14 @@ Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 4. Bei einem Update über die vorhandene Version installieren, **nicht vorher deinstallieren**. Bei gleicher App-Kennung und Signatur bleiben Anmeldung, Einstellungen und gespeicherte Daten erhalten.
 
 Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quellcode nicht selbst gebaut werden.
+
+### Updates
+
+Unter **⋮ → Einstellungen → Nach Updates suchen** prüft die App auf Wunsch, ob auf GitHub eine neuere Version verfügbar ist. Es gibt keine automatische oder regelmäßige Updateprüfung. Bei einem Update werden nur die Versionsnummer und die Schaltfläche **Herunterladen und installieren** angezeigt; eine Änderungsbeschreibung ist nicht vorgesehen.
+
+Die APK wird heruntergeladen und auf Prüfsumme, App-Kennung, Version und passende Signatur geprüft. Falls erforderlich, führt die App zur Android-Freigabe für Installationen aus dieser Quelle. Anschließend bestätigst du die Installation im Android-Dialog. Anmeldung und Daten bleiben bei einem passenden Update erhalten. Ältere App-Versionen ohne diesen Menüpunkt müssen zunächst einmal manuell aktualisiert werden.
+
+Die kleine Datei `APK/version.json` wird beim Build und beim Aufruf von **Repository-aktualisieren.bat** automatisch zur APK passend erzeugt. Die BAT überträgt beide Dateien im selben Commit; zusätzliche Eingaben oder ein GitHub Release sind nicht erforderlich. Die Versionsdatei enthält keine Konten- oder Fahrzeugdaten. Die Updateprüfung und der Download verbinden sich direkt mit GitHub.
 
 ### Funktionen
 
@@ -98,7 +106,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.14**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.15**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -115,6 +123,14 @@ The ready-to-install Android test app is stored directly in the [APK folder](APK
 </p>
 
 The screenshot was supplied by the project owner. Values are examples from a particular vehicle; availability varies by vehicle and connected-services subscription.
+
+## In-app updates
+
+Open **⋮ → Settings → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version and a **Download and install** button, without release notes.
+
+The downloaded APK is checked for its SHA-256 checksum, package ID, version and matching signing certificate. If necessary, the app opens Android settings to allow installation from this source. You must still confirm installation in the Android installer. Compatible updates retain your sign-in and local data. Older versions without this menu item need one manual update first.
+
+The build and **Repository-aktualisieren.bat** automatically prepare `APK/version.json` together with the APK. The BAT uploads both in the same commit, with no extra input or separate GitHub Release. The version file contains no account or vehicle data. Update checks and downloads connect directly to GitHub.
 
 ## Features
 
@@ -236,6 +252,7 @@ Debug builds signed by another developer will generally not update an APK signed
 ### Tests
 
 ```powershell
+.\build.ps1 -ApkOnly -UpdateTests
 .\build.ps1 -ApkOnly -LanguageTests
 .\build.ps1 -ApkOnly -AuthTests
 .\build.ps1 -ApkOnly -AutomationTests
@@ -250,7 +267,7 @@ Do not run real-account device experiments as part of unattended test automation
 
 Double-click **`Repository-aktualisieren.bat`** in the project folder. It uses Git for Windows and the existing GitHub sign-in, stages the listed project paths, checks for excluded local files and credential-like material, asks you to enter a commit description, commits changed files using that exact text and pushes to `main`. A blank description cancels the update. The window stays open so you can read the result. It also retries pushing an existing local commit if the previous upload failed.
 
-This updates source files, approved screenshots and `APK/FahrzeugCockpit.apk`. When local build metadata and the matching build output are available, the script refreshes that APK before uploading. It does not build the app automatically. If there is no local build, an existing repository APK is retained. Other APK files, local diagnostics, the populated API configuration and signing keys remain excluded. It does not force-push or automatically merge remote changes. If GitHub has newer changes, it stops so they can be reviewed and integrated first. Additional root-level files must be added explicitly to the publisher's path list. A local validation-only run is available with `./tools/Publish-Repository.ps1 -CheckOnly`; it stages and checks files but creates no commit and performs no upload.
+This updates source files, approved screenshots, `APK/FahrzeugCockpit.apk` and its matching `APK/version.json`. When local build metadata and the matching build output are available, the script refreshes that APK before uploading. It does not build the app automatically. If there is no local build, an existing repository APK is retained. Other APK files, local diagnostics, the populated API configuration and signing keys remain excluded. It does not force-push or automatically merge remote changes. If GitHub has newer changes, it stops so they can be reviewed and integrated first. Additional root-level files must be added explicitly to the publisher's path list. A local validation-only run is available with `./tools/Publish-Repository.ps1 -CheckOnly`; it stages and checks files but creates no commit and performs no upload.
 
 ## Credits and licensing
 

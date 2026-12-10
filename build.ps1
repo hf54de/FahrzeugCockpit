@@ -1,4 +1,4 @@
-param([switch]$Offline, [switch]$DeviceTests, [switch]$ApkOnly, [switch]$AutomationTests, [switch]$ConnectionTests, [switch]$ReportTests, [switch]$HistoryTests, [switch]$AuthTests, [switch]$LanguageTests)
+param([switch]$Offline, [switch]$DeviceTests, [switch]$ApkOnly, [switch]$AutomationTests, [switch]$ConnectionTests, [switch]$ReportTests, [switch]$HistoryTests, [switch]$AuthTests, [switch]$LanguageTests, [switch]$UpdateTests)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
@@ -14,6 +14,7 @@ if ($ReportTests) { $buildArgs = @('--no-daemon', ':app:testDebugUnitTest', '--t
 if ($HistoryTests) { $buildArgs = @('--no-daemon', ':app:testDebugUnitTest', '--tests', 'de.stellantisapp.HistoryRangeTest', '--tests', 'de.stellantisapp.HistorySelectionTest', ':app:assembleDebug') }
 if ($AuthTests) { $buildArgs = @('--no-daemon', ':app:testDebugUnitTest', '--tests', 'de.stellantisapp.AuthFailurePolicyTest', '--tests', 'de.stellantisapp.StellantisClientTest', ':app:assembleDebug') }
 if ($LanguageTests) { $buildArgs = @('--no-daemon', ':app:testDebugUnitTest', '--tests', 'de.stellantisapp.AppTextTest', '--tests', 'de.stellantisapp.HistoryRangeTest', '--tests', 'de.stellantisapp.HistorySelectionTest', ':app:assembleDebug') }
+if ($UpdateTests) { $buildArgs = @('--no-daemon', ':app:testDebugUnitTest', '--tests', 'de.stellantisapp.UpdateInfoTest', ':app:assembleDebug') }
 if ($DeviceTests -and -not $ApkOnly) { $buildArgs += ':app:assembleDebugAndroidTest' }
 if ($Offline) { $buildArgs += '--offline' }
 # Avoid probing unrelated/removable drives for the optional file-system watcher.
@@ -26,6 +27,7 @@ $apkVersion = $apkMetadata.elements[0].versionName
 $apkDestination = Join-Path "$PSScriptRoot\dist" "FahrzeugCockpit-$apkVersion.apk"
 Copy-Item -LiteralPath "$PSScriptRoot\app\build\outputs\apk\debug\app-debug.apk" -Destination $apkDestination -Force
 Get-FileHash -LiteralPath $apkDestination -Algorithm SHA256
+& (Join-Path $PSScriptRoot 'tools/Write-UpdateMetadata.ps1')
 if ($DeviceTests -and -not $ApkOnly) {
     & python "$PSScriptRoot\tools\device_tests.py"
     if ($LASTEXITCODE -ne 0) { throw 'Android-Gerätetests fehlgeschlagen.' }
