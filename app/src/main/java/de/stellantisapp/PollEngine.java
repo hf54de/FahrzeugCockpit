@@ -27,7 +27,7 @@ final class PollEngine {
         try(BatteryHistory history=new BatteryHistory(context)){history.record(vehicle.id,fresh);}
         settings.prefs.edit().putLong("last_poll",System.currentTimeMillis()).putString("poll_status",AppText.text("Fahrzeugwerte gespeichert.")).apply();
         VehicleAutomation.evaluate(context,AppRuntime.remote(context,client),vehicle,fresh,allowed);
-        if(promptFastMonitor&&settings.enabled()&&!settings.prefs.getBoolean("monitor_paused",false)&&"InProgress".equals(fresh.charging)&&!ChargingMonitor.active)ChargingMonitor.offer(context);
+        if(promptFastMonitor&&!settings.stopFailed(vehicle.id)&&settings.enabled()&&!settings.prefs.getBoolean("monitor_paused",false)&&"InProgress".equals(fresh.charging)&&!ChargingMonitor.active)ChargingMonitor.offer(context);
         return fresh;
     }
 }

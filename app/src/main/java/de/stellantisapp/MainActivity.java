@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.graphics.Bitmap;
 import android.text.InputType;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.*;
 import org.json.JSONObject;
 import java.time.OffsetDateTime;
@@ -92,7 +91,6 @@ public final class MainActivity extends Activity {
         captureLoginNotice(getIntent());
         historySelection=HistorySelection.restore(getSharedPreferences("dashboard",0).getString("history_selection",""));
         historyRange=historySelection.resolve(LocalDate.now());
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         try (java.io.InputStream input = getAssets().open("opel.json")) {
             java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
@@ -179,7 +177,6 @@ public final class MainActivity extends Activity {
     }
     private void showLogin() {
         stopLive();vehicleEvents.clear();
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         remoteWizard=false;
         dashboard = null;
         snapshot = null;
@@ -281,7 +278,6 @@ public final class MainActivity extends Activity {
         });
     }
     private void showDashboard() {
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         remoteWizard=false;
         if(dashboard!=null){bindDashboard();return;}
         controls.clear();
@@ -590,7 +586,7 @@ public final class MainActivity extends Activity {
     }
     private void showRemoteForm(){
         stopLive();
-        dashboard=null;remoteWizard=true;getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);scaffold();
+        dashboard=null;remoteWizard=true;scaffold();
         text(AppText.text("Fernsteuerung aktivieren"),23,Color.WHITE);
         text(AppText.text("Hier richtest du die Fernsteuerung mit einem SMS-Code an deine hinterlegte Handynummer und deiner bestehenden MyOpel-Fernsteuerungs-PIN ein. Der Status der SMS-Anforderung steht oben."),15,MUTED);
         smsInput=secretInput(AppText.text("SMS-Code"),false);pinInput=secretInput(AppText.text("Bestehende Fernsteuerungs-PIN"),true);

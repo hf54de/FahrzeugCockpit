@@ -13,6 +13,7 @@ final class VehicleAutomation {
             if(attempted){settings.resetAttempts(id);settings.status(id,AppText.text("Ladeende bestätigt. Weitere Stoppversuche sind nicht nötig."));BackgroundTrace.add(context,AppText.text("Ladeautomatik: aktuelles Ladeende bestätigt; Wiederholungen beendet."));}
             return;
         }
+        if(settings.stopFailed(id))return;
         if(!ChargeLimitPolicy.fresh(fresh,now)){settings.status(id,AppText.text("Warte auf aktuelle, datierte Ladewerte."));return;}
         int target=settings.limit(id);
         // A legacy attempt cannot safely be classified as failed; rearm on a new session or explicit activation.
@@ -53,8 +54,10 @@ final class VehicleAutomation {
     private static void retry(Context context,BackgroundSettings settings,String id,int attempt,String prefix,String failure,BooleanSupplier permitted){
         if(!permitted.getAsBoolean())return;
         if(attempt>=StopRetryPolicy.MAX_ATTEMPTS){
-            settings.status(id,prefix+failure+AppText.text(". Keine weiteren Versuche; bitte manuell prüfen."));
-            ChargingMonitor.automationNotice(context,AppText.text("Automatischer Ladestopp nach drei Versuchen nicht bestätigt. Bitte Fahrzeugstatus prüfen und bei Bedarf manuell stoppen."));return;
+            settings.pauseAfterFailedStop(id,prefix+failure+AppText.text(". Keine weiteren Versuche; Minutenüberwachung beendet. Bitte manuell prüfen."));
+            ChargingMonitor.pauseAfterFailedStop(context,id);
+            BackgroundTrace.add(context,AppText.text("Minutenüberwachung nach drei erfolglosen oder unbestätigten Ladestoppversuchen beendet. Hintergrundaufzeichnung bleibt aktiviert."));
+            ChargingMonitor.automationNotice(context,AppText.text("Automatischer Ladestopp nach drei Versuchen nicht bestätigt. Bitte prüfen und gegebenenfalls manuell stoppen. Die Minutenüberwachung wurde beendet."));return;
         }
         long due=System.currentTimeMillis()+StopRetryPolicy.DELAY;
         settings.prefs.edit().putLong("attempt_due_"+id,due).apply();

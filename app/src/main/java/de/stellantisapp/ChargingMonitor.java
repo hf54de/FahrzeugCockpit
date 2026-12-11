@@ -24,16 +24,26 @@ public final class ChargingMonitor extends Service {
         if(!new BackgroundSettings(context).prefs.getBoolean("monitor_paused",false))start(context);
     }
     static void start(Context context){
-        if(active)return;
+        BackgroundSettings settings=new BackgroundSettings(context);StellantisClient.Vehicle selected=settings.selected();
+        if(selected==null||settings.stopFailed(selected.id)||active)return;
         if(!notificationsAllowed(context))return;
         new BackgroundSettings(context).prefs.edit().putBoolean("monitor_paused",false).apply();
         try{context.startForegroundService(new Intent(context,ChargingMonitor.class));}catch(RuntimeException error){offer(context);}
     }
     static void retryAt(Context context,String vehicleId,long due){
-        BackgroundSettings settings=new BackgroundSettings(context);if(!settings.automatic(vehicleId)||!settings.selected(vehicleId))return;
+        BackgroundSettings settings=new BackgroundSettings(context);if(!settings.automatic(vehicleId)||!settings.selected(vehicleId)||settings.stopFailed(vehicleId))return;
         if(!notificationsAllowed(context)){BackgroundTrace.add(context,AppText.text("Stoppwiederholung: Minutenüberwachung ohne Benachrichtigungsfreigabe nicht gestartet; Prüfung beim nächsten zulässigen Abruf."));return;}
         try{context.startForegroundService(new Intent(context,ChargingMonitor.class).putExtra("retry_vehicle",vehicleId).putExtra("retry_at",due));}
         catch(RuntimeException error){BackgroundTrace.add(context,AppText.text("Stoppwiederholung: Android erlaubt gerade keinen Start der Minutenüberwachung; Prüfung beim nächsten zulässigen Abruf."));settings.status(vehicleId,AppText.text("Weiterer Stoppversuch vorgesehen. Android verhindert derzeit die Minutenüberwachung; bitte App öffnen."));automationNotice(context,AppText.text("Für den erneuten automatischen Ladestopp bitte FahrzeugCockpit öffnen. Android hat die Minutenüberwachung nicht gestartet."));}
+    }
+    static void pauseAfterFailedStop(Context context,String id){
+        ChargingMonitor service=running;
+        if(service!=null)service.timer.post(()->{
+            if(id.equals(service.vehicleId)&&new BackgroundSettings(service).stopFailed(id)){
+                service.stopped=true;service.timer.removeCallbacksAndMessages(null);service.stopSelf();
+            }
+        });
+        try{if(new BackgroundSettings(context).selected(id))manager(context).cancel(OFFER);}catch(RuntimeException ignored){}
     }
     static void stop(Context context){context.stopService(new Intent(context,ChargingMonitor.class));}
     private static NotificationManager manager(Context context){
@@ -59,7 +69,7 @@ public final class ChargingMonitor extends Service {
             stopSelf();return START_NOT_STICKY;
         }
         StellantisClient.Vehicle selected=settings.selected();
-        if(!settings.enabled()||selected==null){stopSelf();return START_NOT_STICKY;}
+        if(!settings.enabled()||selected==null||settings.stopFailed(selected.id)){stopSelf();return START_NOT_STICKY;}
         if(intent!=null&&intent.hasExtra("retry_vehicle")&&(!selected.id.equals(intent.getStringExtra("retry_vehicle"))||!settings.automatic(selected.id))){if(!active)stopSelf();return START_NOT_STICKY;}
         PendingIntent stop=PendingIntent.getService(this,ID,new Intent(this,ChargingMonitor.class).setAction("stop"),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         running=this;
@@ -72,7 +82,7 @@ public final class ChargingMonitor extends Service {
     private final Runnable tick=new Runnable(){public void run(){
         if(stopped)return;
         BackgroundSettings settings=new BackgroundSettings(ChargingMonitor.this);
-        if(!settings.enabled()||!settings.selected(vehicleId)){stopSelf();return;}
+        if(!settings.enabled()||!settings.selected(vehicleId)||settings.stopFailed(vehicleId)){stopSelf();return;}
         // Stay below the platform's data-sync time limit, including on earlier Android versions.
         if(System.currentTimeMillis()-started>=5L*60*60*1000){expired();return;}
         if(inFlight.compareAndSet(false,true)){

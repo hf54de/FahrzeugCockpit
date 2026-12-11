@@ -59,16 +59,16 @@ public class ControlsTest {
             assertEquals(1,refresh.get());
         });
     }
-    @Test public void dashboardsAllowMirroringWhileLoginAndPinRemainProtected() throws Exception {
+    @Test public void screenshotsAllowedOnDashboardLoginAndPin() throws Exception {
         Instrumentation instrumentation=InstrumentationRegistry.getInstrumentation();Context context=instrumentation.getTargetContext();assumeFalse(new SecureSessionStore(context).read()!=null);
         Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.waitForIdleSync();
         try{instrumentation.runOnMainSync(()->{
             try{
-                assertTrue((activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+                assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
                 java.lang.reflect.Method dashboard=MainActivity.class.getDeclaredMethod("showDashboard");dashboard.setAccessible(true);dashboard.invoke(activity);
                 assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
                 java.lang.reflect.Method form=MainActivity.class.getDeclaredMethod("showRemoteForm");form.setAccessible(true);form.invoke(activity);
-                assertTrue((activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE)!=0);
+                assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
             }catch(Exception e){throw new AssertionError(e);}
         });}finally{instrumentation.runOnMainSync(activity::finish);}
     }

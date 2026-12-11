@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.15**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.17**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -56,6 +56,8 @@ Wie bei MyOpel wird die Fernsteuerung separat freigeschaltet. Sie muss bei der A
 
 Zugangs- und Erneuerungstokens sowie Freigabedaten für die Fernsteuerung werden lokal mit Android-Keystore-gestützter Verschlüsselung gespeichert. Die Anmeldung bleibt normalerweise bei Neustarts und Updates erhalten. Ist eine erneute Anmeldung erforderlich, kann die App darauf auch per Android-Benachrichtigung hinweisen, sofern Benachrichtigungen erlaubt sind.
 
+Bildschirmfotos sind in allen App-Ansichten möglich, einschließlich Anmeldung und Fernsteuerungseinrichtung.
+
 ### Sprache auswählen
 
 Unter **⋮ → Einstellungen → Sprache / Language** kannst du **Deutsch** oder **English** auswählen. Die Oberfläche wird direkt auf die gewählte Sprache umgestellt. Die Auswahl bleibt auch nach dem Schließen und erneuten Öffnen der App gespeichert.
@@ -70,7 +72,7 @@ Die Hintergrundaufzeichnung ist **standardmäßig ausgeschaltet**. Sie kann unte
 
 Während des Ladens kann eine Minutenüberwachung mit sichtbarer Android-Benachrichtigung laufen. Sie endet spätestens nach fünf Stunden oder früher durch Android. Erkennt erst ein normaler Hintergrundabruf einen Ladevorgang, kann eine Benachrichtigung zum Öffnen der App und Starten der Minutenüberwachung auffordern.
 
-Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Fernsteuerung. Es ist von der fahrzeugseitigen 80-%-Grenze getrennt: Beim Erreichen des Zielwerts sendet das Handy anhand frischer Fahrzeugdaten einen Ladestopp. Bei fehlgeschlagenem oder unbestätigtem Stopp sind insgesamt bis zu drei Versuche mit mindestens einer Minute Abstand und erneuter Datenprüfung vorgesehen. Android kann auch diese Wiederholungen verzögern.
+Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Fernsteuerung. Es ist von der fahrzeugseitigen 80-%-Grenze getrennt: Beim Erreichen des Zielwerts sendet das Handy anhand frischer Fahrzeugdaten einen Ladestopp. Bei fehlgeschlagenem oder unbestätigtem Stopp sind insgesamt bis zu drei Versuche mit mindestens einer Minute Abstand und erneuter Datenprüfung vorgesehen. Android kann auch diese Wiederholungen verzögern. Nach drei erfolglosen oder unbestätigten Versuchen erscheint eine Benachrichtigung, und die Minutenüberwachung wird beendet. Die Pause bleibt gespeichert; normale Hintergrundabrufe laufen im eingestellten Intervall weiter. Zum erneuten Starten den automatischen Ladestopp aus- und wieder einschalten.
 
 **Der handybasierte Ladestopp ist keine garantierte Ladebegrenzung im Fahrzeug.** Verspätete Werte oder Befehle können zu einer Überschreitung führen. Bei ausgeschaltetem Handy, erzwungenem Beenden oder fehlender Verbindung kann kein rechtzeitiger Stopp erfolgen. Das Ladeergebnis sollte während der Testphase kontrolliert werden.
 
@@ -106,7 +108,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.15**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.17**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -180,6 +182,8 @@ A successful sign-in normally survives app restarts and APK updates. Do not unin
 
 The top menu contains **Settings** and **Help** (**Einstellungen** and **Hilfe** in German). Settings include language selection, vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
 
+Screenshots are allowed on all app screens, including sign-in and remote-control setup.
+
 ### Choosing a language
 
 Open **⋮ → Settings → Language / Sprache** (in German: **Einstellungen → Sprache / Language**) and select **Deutsch** or **English**. The interface switches immediately, and your selection is retained after closing and reopening the app.
@@ -196,7 +200,7 @@ The Android energy-settings link reports available platform restrictions and ope
 
 When charging is detected in the open app, a foreground service can monitor approximately once a minute with a visible notification. If a normal background request first detects charging, a notification can ask you to open the app to start minute monitoring. The monitoring session is limited to five hours or an earlier Android timeout. Android can delay or stop it. A powered-off phone, force-stopped app or missing connectivity cannot perform a timely stop.
 
-The **variable automatic charge limit** is separate from the vehicle's own 80% limit. It requires background recording and remote-control setup. A stop decision uses fresh, dated charging data rather than cached dashboard values. For a failed or unconfirmed automatic stop, up to three attempts in total are permitted, with at least one minute between attempts and a new vehicle-data request before a retry. The attempt counter is persisted. A confirmed stop ends retries; after the final unsuccessful attempt a notification asks you to check the vehicle manually. Platform restrictions may delay retries.
+The **variable automatic charge limit** is separate from the vehicle's own 80% limit. It requires background recording and remote-control setup. A stop decision uses fresh, dated charging data rather than cached dashboard values. For a failed or unconfirmed automatic stop, up to three attempts in total are permitted, with at least one minute between attempts and a new vehicle-data request before a retry. The attempt counter is persisted. A confirmed stop ends retries; after the final unsuccessful attempt a notification asks you to check the vehicle manually. Minute monitoring stops and stays paused until explicitly re-enabled; normal background recording continues at the configured interval. To restart, switch automatic charge stop off and on again. Platform restrictions may delay retries.
 
 The phone-based automatic stop is not a guaranteed vehicle-side limit. Delayed readings or commands can cause the requested level to be exceeded. During testing, check the actual vehicle and charging result.
 
