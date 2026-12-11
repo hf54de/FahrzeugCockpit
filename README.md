@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.17**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.20**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -28,6 +28,10 @@ Unter **⋮ → Einstellungen → Nach Updates suchen** prüft die App auf Wunsc
 Die APK wird heruntergeladen und auf Prüfsumme, App-Kennung, Version und passende Signatur geprüft. Falls erforderlich, führt die App zur Android-Freigabe für Installationen aus dieser Quelle. Anschließend bestätigst du die Installation im Android-Dialog. Anmeldung und Daten bleiben bei einem passenden Update erhalten. Ältere App-Versionen ohne diesen Menüpunkt müssen zunächst einmal manuell aktualisiert werden.
 
 Die kleine Datei `APK/version.json` wird beim Build und beim Aufruf von **Repository-aktualisieren.bat** automatisch zur APK passend erzeugt. Die BAT überträgt beide Dateien im selben Commit; zusätzliche Eingaben oder ein GitHub Release sind nicht erforderlich. Die Versionsdatei enthält keine Konten- oder Fahrzeugdaten. Die Updateprüfung und der Download verbinden sich direkt mit GitHub.
+
+### Statusanzeigen
+
+Links neben dem zentrierten Fahrzeugnamen stehen zwei kleine LEDs ohne Beschriftung: links die Datenverbindung, rechts die eingerichtete Fernsteuerung. Grün bedeutet letzter Fahrzeugabruf erfolgreich beziehungsweise Fernsteuerungsfreigabe eingerichtet; Grau bedeutet nicht bestätigt, Abruf fehlgeschlagen oder noch nicht eingerichtet. Antippen einer LED zeigt eine kurze Erklärung. Gespeicherte Werte allein bestätigen keine aktuelle Datenverbindung. Eine grüne Fernsteuerungs-LED garantiert keine Befehlsausführung.
 
 ### Funktionen
 
@@ -108,7 +112,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.17**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.20**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -133,6 +137,10 @@ Open **⋮ → Settings → Check for updates** to check GitHub manually. There 
 The downloaded APK is checked for its SHA-256 checksum, package ID, version and matching signing certificate. If necessary, the app opens Android settings to allow installation from this source. You must still confirm installation in the Android installer. Compatible updates retain your sign-in and local data. Older versions without this menu item need one manual update first.
 
 The build and **Repository-aktualisieren.bat** automatically prepare `APK/version.json` together with the APK. The BAT uploads both in the same commit, with no extra input or separate GitHub Release. The version file contains no account or vehicle data. Update checks and downloads connect directly to GitHub.
+
+## Status indicators
+
+Two small unlabeled LEDs sit to the left of the centered vehicle name: data connection on the left, remote-control authorization on the right. Green means the latest vehicle-data request succeeded or remote control is set up; gray means unconfirmed, request failed, or not set up. Tap either LED for an explanation. Cached values alone do not confirm a current connection. A green remote-control LED does not guarantee command execution.
 
 ## Features
 

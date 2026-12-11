@@ -32,6 +32,8 @@ final class DashboardView extends LinearLayout {
     private final ProgressBar progress;
     private final View refresh,account;
     private final TextView vehicleTitle;
+    private final StatusLamp connectionLamp,remoteLamp;
+    private Boolean connected;
     private TextView chargeHeading;
     private String vehicleName="";
     private final List<View> commands=new ArrayList<>();
@@ -55,6 +57,12 @@ final class DashboardView extends LinearLayout {
         setOrientation(VERTICAL);setBackgroundColor(BG);
         FrameLayout bar=new FrameLayout(context);
         TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(88),0,dp(88),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
+        LinearLayout indicators=new LinearLayout(context);indicators.setGravity(Gravity.CENTER);
+        connectionLamp=new StatusLamp(context);remoteLamp=new StatusLamp(context);connectionLamp.alignTowardNext();
+        connectionLamp.setTag("connection_status_led");remoteLamp.setTag("remote_status_led");vehicleTitle.setTag("vehicle_header_title");
+        indicators.addView(connectionLamp,new LayoutParams(0,dp(48),1));indicators.addView(remoteLamp,new LayoutParams(0,dp(48),1));
+        bar.addView(indicators,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.START));
+        connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
         LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.END));
         refresh=new DashboardIcon(context,"refresh",MUTED);refresh.setPadding(dp(12),dp(12),dp(12),dp(12));refresh.setContentDescription(AppText.text("Fahrzeugdaten aktualisieren"));
         actions.addView(refresh,new LayoutParams(dp(48),dp(48)));refresh.setOnClickListener(v->listener.refresh());
@@ -68,7 +76,7 @@ final class DashboardView extends LinearLayout {
     }
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,LocalDate day,List<BatteryHistory.Point> points){bind(id,snapshot,bitmap,HistoryRange.day(day),points);}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,HistoryRange range,List<BatteryHistory.Point> points) {
-        if(!vehicleId.equals(id))scrollPosition=0;
+        if(!vehicleId.equals(id)){scrollPosition=0;connected=null;}
         else rememberScroll();
         if(vehicleId.equals(id)&&data==snapshot&&selectedRange.equals(range)&&history==points){picture(bitmap);return;}
         vehicleId=id;data=snapshot;picture=bitmap;selectedRange=range;selectedDay=range.from;history=points;render();
@@ -77,6 +85,12 @@ final class DashboardView extends LinearLayout {
         picture=bitmap;
         if(imageView!=null){imageView.setImageBitmap(bitmap);imageView.setVisibility(bitmap==null?GONE:VISIBLE);if(imageFallback!=null)imageFallback.setVisibility(bitmap==null?VISIBLE:GONE);}
     }
+    private boolean connectionConfirmed(){return data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached")&&!Boolean.FALSE.equals(connected);}
+    void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
+    private String connectionHint(){return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
+    private String remoteHint(){return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
+    private void updateLamps(){connectionLamp.state(connectionConfirmed(),connectionHint());remoteLamp.state(remoteReady,remoteHint());}
+    private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
     void info(String value){info=value;updateInfo();}
     void live(String value){liveState=value;updateInfo();}
     private void updateInfo(){if(message!=null)message.setText(infoText());}
@@ -89,9 +103,10 @@ final class DashboardView extends LinearLayout {
     void vehicleName(String value){vehicleName=value==null?"":value.trim();vehicleTitle.setText(vehicleName.isEmpty()?AppText.text("Mein Fahrzeug"):vehicleName);if(chargeHeading!=null)chargeHeading.setText(chargeHeadingText());}
     private String chargeHeadingText(){return AppText.text("Ladestand · ")+format(data==null?null:data.level,0," %");}
     private void rememberScroll(){if(scroll!=null&&scroll.isLaidOut())scrollPosition=scroll.getScrollY();}
-    void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}}
+    void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}updateLamps();}
     void busy(boolean value){working=value;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);refresh.setEnabled(!value);account.setEnabled(!value);if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
     private void render() {
+        updateLamps();
         page.removeAllViews();imageView=null;imageFallback=null;chargeHeading=null;commands.clear();
         scroll=new RefreshScrollView(getContext(),new RefreshScrollView.Listener(){
             public void pulling(float fraction){if(!working){progress.setIndeterminate(false);progress.setProgress((int)(100*fraction));progress.setVisibility(VISIBLE);}}
@@ -124,7 +139,7 @@ final class DashboardView extends LinearLayout {
         metric(metrics,AppText.text("Km-Stand"),format(data==null?null:data.mileage,2," km"));
         metric(metrics,"Trip",format(data==null?null:data.trip,2," km"));
         metric(metrics,AppText.text("Reichweite"),format(data==null?null:data.range,2," km"));car.addView(metrics);
-        LinearLayout first=row(body);boolean receivedData=data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached");tile(first,"connected",receivedData?AppText.text("Verbunden"):AppText.text("Verbindung wird geprüft"),receivedData,false);
+        LinearLayout first=row(body);boolean receivedData=connectionConfirmed();tile(first,"connected",receivedData?AppText.text("Verbunden"):AppText.text("Verbindung wird geprüft"),receivedData,false);
         tile(first,"wake",AppText.text("Aufwecken"),false,true);tile(first,"charge",AppText.text("Laden Start"),data!=null&&"InProgress".equals(data.charging),true);tile(first,"stop",AppText.text("Laden Stopp"),data!=null&&!data.charging.isEmpty()&&!"InProgress".equals(data.charging),true);
         LinearLayout second=row(body);tile(second,"fan",AppText.text("Klima Start"),data!=null&&Boolean.TRUE.equals(data.conditioning),true);tile(second,"fanoff",AppText.text("Klima Stopp"),data!=null&&Boolean.FALSE.equals(data.conditioning),true);
         tile(second,"unlock",AppText.text("Öffnen"),data!=null&&"Unlocked".equals(data.locks),true);tile(second,"lock",AppText.english()?"Lock":"Schließen",data!=null&&("Locked".equals(data.locks)||"SuperLocked".equals(data.locks)),true);
@@ -234,6 +249,17 @@ final class DashboardView extends LinearLayout {
         try{return Instant.ofEpochMilli(value.receivedAt).plus(Duration.parse(value.remainingTime)).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"));}catch(Exception e){return AppText.text("Nicht verfügbar");}
     }
     private static String date(String value){try{return Instant.parse(value).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(AppText.datePattern()+" HH:mm",AppText.locale()));}catch(Exception e){return AppText.text("Zeitpunkt nicht verfügbar");}}
+
+    /** Small visible lamp within a separate, generously sized touch target. */
+    private static final class StatusLamp extends FrameLayout {
+        private final View dot;
+        StatusLamp(Context context){super(context);dot=new View(context);float density=getResources().getDisplayMetrics().density;int diameter=Math.round(12*density);addView(dot,new FrameLayout.LayoutParams(diameter,diameter,Gravity.CENTER));setFocusable(true);TouchFeedback.apply(this);}
+        void alignTowardNext(){FrameLayout.LayoutParams position=(FrameLayout.LayoutParams)dot.getLayoutParams();position.gravity=Gravity.CENTER_VERTICAL|Gravity.END;dot.setLayoutParams(position);}
+        void state(boolean active,String hint){
+            setSelected(active);setContentDescription(hint);setTooltipText(hint);
+            GradientDrawable lamp=new GradientDrawable();lamp.setShape(GradientDrawable.OVAL);lamp.setColor(active?0xff43b44a:0xff69717b);lamp.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density)),active?0xff81c784:0xff8a929c);dot.setBackground(lamp);
+        }
+    }
 
     private static final class BatteryGauge extends View {
         private final Double level;

@@ -120,10 +120,20 @@ public final class MainActivity extends Activity {
             text(AppText.text("Die App-Konfiguration konnte nicht geladen werden."), 18, Color.WHITE);
         }
     }
+    private void allowScreenCapture(){getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);}
+    private void releaseInput(){
+        View focused=getCurrentFocus();
+        if(root!=null)root.requestFocus();
+        if(focused!=null){focused.clearFocus();android.view.inputmethod.InputMethodManager keyboard=getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if(keyboard!=null)keyboard.hideSoftInputFromWindow(focused.getWindowToken(),0);}
+        allowScreenCapture();
+    }
     private void scaffold() {
+        allowScreenCapture();
         controls.clear();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setFocusableInTouchMode(true);
         root.setBackgroundColor(BG);
         root.setPadding(dp(20), dp(20), dp(20), dp(20));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -433,7 +443,11 @@ public final class MainActivity extends Activity {
         if(!historyRange.equals(resolvedRange)){historyRange=resolvedRange;historyPoints=new ArrayList<>();bindDashboard();}
         StellantisClient.Vehicle selected = current;
         job(AppText.text("Akkustand abrufen …"), () -> {
-            VehicleSnapshot fresh = client.snapshot(selected);
+            VehicleSnapshot fresh;
+            try{fresh=client.snapshot(selected);}catch(Exception error){
+                runOnUiThread(()->{if(!isDestroyed()&&dashboard!=null&&current!=null&&selected.id.equals(current.id))dashboard.connection(false);});
+                throw error;
+            }
             AuthNotifications.resolved(this);
             history.record(selected.id,fresh);
             VehicleAutomation.evaluate(getApplicationContext(),remoteAuthorization,selected,fresh,()->new BackgroundSettings(this).selected(selected.id));
@@ -453,7 +467,7 @@ public final class MainActivity extends Activity {
             JSONObject liveCredentials=credentials;String remoteWarning=remoteError;
             return () -> {
                 if (current == null || !selected.id.equals(current.id)) return;
-                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}historyPoints=fetchedHistory;bindDashboard();startMinuteMonitorIfCharging();
+                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}historyPoints=fetchedHistory;bindDashboard();if(dashboard!=null)dashboard.connection(true);startMinuteMonitorIfCharging();
                 String received=java.time.LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
                 info(AppText.text("Fahrzeugdaten: ")+date(fetched.updatedAt)+AppText.text("\nServerabfrage: ")+received+remoteWarning+tripInfo);
                 if(liveCredentials!=null)startLive(selected,liveCredentials);
@@ -581,7 +595,11 @@ public final class MainActivity extends Activity {
     private void drainRemoteSetup(){if(remoteSetupQueued&&!busy){remoteSetupQueued=false;startRemoteSetup();}}
     private EditText secretInput(String hint,boolean password){
         EditText input=new EditText(this);input.setHint(hint);input.setTextColor(Color.WHITE);input.setHintTextColor(MUTED);input.setSingleLine(true);input.setSaveEnabled(false);
-        input.setInputType(password?InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        // Keep the normal numeric keyboard: OEM password keyboards can block Phone Link capture.
+        // Mask the PIN independently; do not expose it or save it in view state/autofill.
+        input.setInputType(password?InputType.TYPE_CLASS_NUMBER:InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        if(password)input.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI|android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);content.addView(input);controls.add(input);return input;
     }
     private void showRemoteForm(){
@@ -696,7 +714,7 @@ public final class MainActivity extends Activity {
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onResume() {super.onResume();if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onResume() {super.onResume();allowScreenCapture();if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
     @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}
-    @Override protected void onPause() {resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
+    @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

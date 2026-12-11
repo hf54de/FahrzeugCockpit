@@ -532,6 +532,12 @@ final class AppText {
         values.put(". Keine weiteren Versuche; Minutenüberwachung beendet. Bitte manuell prüfen.",". No more attempts; minute monitoring ended. Please check manually.");
         values.put("Minutenüberwachung nach drei erfolglosen oder unbestätigten Ladestoppversuchen beendet. Hintergrundaufzeichnung bleibt aktiviert.","Minute monitoring ended after three failed or unconfirmed charge-stop attempts. Background recording remains enabled.");
         values.put("Automatischer Ladestopp nach drei Versuchen nicht bestätigt. Bitte prüfen und gegebenenfalls manuell stoppen. Die Minutenüberwachung wurde beendet.","Automatic charge stop not confirmed after three attempts. Please check and stop manually if necessary. Minute monitoring has been stopped.");
+        values.put("Datenverbindung","Data connection");
+        values.put("Fernsteuerung","Remote control");
+        values.put("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich.","Data connection: connected. The last vehicle-data request succeeded.");
+        values.put("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.","Data connection: not yet confirmed, or the last request failed.");
+        values.put("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden.","Remote control enabled: authorization is set up. Each command still needs confirmation from the vehicle.");
+        values.put("Fernsteuerung: nicht eingerichtet.","Remote control: not set up.");
         ENGLISH=Collections.unmodifiableMap(values);
         List<String> fragments=new ArrayList<>(values.keySet());
         fragments.sort((a,b)->Integer.compare(b.length(),a.length()));

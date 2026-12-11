@@ -1,6 +1,6 @@
 {
-    "versionCode":  35,
-    "versionName":  "0.4.17",
+    "versionCode":  38,
+    "versionName":  "0.4.20",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "a236d151236378b7068f25a42c78b4b42712ee82f75d803de7473b4db0d04285"
+    "sha256":  "a29aebf303bf664704f5300a51c1a247edfae3270b4f979747f340ec2df51ef1"
 }

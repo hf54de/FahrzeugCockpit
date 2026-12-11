@@ -67,8 +67,20 @@ public class ControlsTest {
                 assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
                 java.lang.reflect.Method dashboard=MainActivity.class.getDeclaredMethod("showDashboard");dashboard.setAccessible(true);dashboard.invoke(activity);
                 assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
+                activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 java.lang.reflect.Method form=MainActivity.class.getDeclaredMethod("showRemoteForm");form.setAccessible(true);form.invoke(activity);
                 assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
+                java.lang.reflect.Field field=MainActivity.class.getDeclaredField("pinInput");field.setAccessible(true);
+                android.widget.EditText pin=(android.widget.EditText)field.get(activity);
+                android.view.inputmethod.EditorInfo editor=new android.view.inputmethod.EditorInfo();pin.onCreateInputConnection(editor);
+                assertEquals(android.text.InputType.TYPE_CLASS_NUMBER,editor.inputType&android.text.InputType.TYPE_MASK_CLASS);
+                assertEquals(0,editor.inputType&android.text.InputType.TYPE_MASK_VARIATION);
+                assertFalse(pin.isSaveEnabled());assertNotNull(pin.getTransformationMethod());
+                pin.setText("1234");assertFalse(pin.getTransformationMethod().getTransformation(pin.getText(),pin).toString().contains("1234"));
+                pin.requestFocus();
+                java.lang.reflect.Method release=MainActivity.class.getDeclaredMethod("releaseInput");release.setAccessible(true);release.invoke(activity);
+                assertFalse(pin.hasFocus());assertEquals(0,activity.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_SECURE);
+                pin.setText("");
             }catch(Exception e){throw new AssertionError(e);}
         });}finally{instrumentation.runOnMainSync(activity::finish);}
     }

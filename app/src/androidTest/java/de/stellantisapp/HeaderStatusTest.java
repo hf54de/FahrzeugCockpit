@@ -1,0 +1,47 @@
+package de.stellantisapp;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.view.*;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.io.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import static org.junit.Assert.*;
+import static org.junit.Assume.*;
+
+@RunWith(AndroidJUnit4.class)
+public class HeaderStatusTest {
+    @Test public void lampsReflectStatusAndLeaveTheNameCentered()throws Exception {
+        Instrumentation instrumentation=InstrumentationRegistry.getInstrumentation();Context context=instrumentation.getTargetContext();
+        assumeTrue(new SecureSessionStore(context).read()==null);
+        Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.waitForIdleSync();
+        DashboardView[] dashboard=new DashboardView[1];
+        VehicleSnapshot cached=VehicleSnapshot.parse(new JSONObject("{\"_appCached\":true,\"energies\":[{\"type\":\"Electric\",\"level\":74}]}"),System.currentTimeMillis());
+        VehicleSnapshot fresh=VehicleSnapshot.parse(new JSONObject("{\"energies\":[{\"type\":\"Electric\",\"level\":74}]}"),System.currentTimeMillis());
+        try{
+            instrumentation.runOnMainSync(()->{
+                DashboardView view=new DashboardView(activity,new DashboardView.Listener(){public void refresh(){} public void account(View anchor){} public void day(LocalDate date){} public void chooseDay(LocalDate date){} public void openMap(double latitude,double longitude){}},false);dashboard[0]=view;
+                activity.setContentView(view);view.vehicleName("Mokka GSE");view.bind("documentation",cached,null,LocalDate.now(),new ArrayList<>());
+                View connection=view.findViewWithTag("connection_status_led"),remote=view.findViewWithTag("remote_status_led");
+                assertFalse(connection.isSelected());assertFalse(remote.isSelected());
+                view.bind("documentation",fresh,null,LocalDate.now(),new ArrayList<>());assertTrue(connection.isSelected());
+                view.connection(false);assertFalse(connection.isSelected());view.remote(true,"—");assertTrue(remote.isSelected());assertFalse(connection.isSelected());
+                view.connection(true);assertTrue(connection.isSelected());
+            });instrumentation.waitForIdleSync();
+            instrumentation.runOnMainSync(()->{
+                DashboardView view=dashboard[0];View left=view.findViewWithTag("connection_status_led"),right=view.findViewWithTag("remote_status_led"),title=view.findViewWithTag("vehicle_header_title");
+                int[] a=new int[2],b=new int[2],c=new int[2];left.getLocationOnScreen(a);right.getLocationOnScreen(b);title.getLocationOnScreen(c);
+                assertEquals(a[1]+left.getHeight()/2,b[1]+right.getHeight()/2);assertTrue(a[0]+left.getWidth()<=b[0]);
+                assertTrue(b[0]+right.getWidth()<=c[0]+title.getPaddingLeft());assertEquals(view.getWidth()/2,title.getLeft()+title.getWidth()/2);
+                View header=(View)title.getParent();Bitmap image=Bitmap.createBitmap(header.getWidth(),header.getHeight(),Bitmap.Config.ARGB_8888);
+                try(FileOutputStream output=new FileOutputStream(new File(context.getExternalFilesDir(null),"header-leds.png"))){Canvas canvas=new Canvas(image);canvas.drawColor(DashboardView.BG);header.draw(canvas);assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}catch(Exception error){throw new AssertionError(error);}finally{image.recycle();}
+            });
+        }finally{instrumentation.runOnMainSync(activity::finish);}
+    }
+}
