@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.26**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.27**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -45,7 +45,7 @@ Bei einem manuell gesendeten Fernbefehl blinkt die rechte LED grün bis zum Absc
 - Optionales **variables Ladelimit** mit automatischem Ladestopp über das Handy.
 - Optionaler lokaler **Batterieverlauf** mit Tagesansicht, frei wählbarem Zeitraum und Vorgaben für Woche, Monat, Quartal und Jahr. Der zuletzt gewählte Zeitraum bleibt gespeichert.
 - Sofortige Anzeige der zuletzt gespeicherten Fahrzeugwerte mit Zeitstempeln sowie eine Karte des zuletzt gemeldeten Standorts.
-- Lokale Fehlerberichte und exportierbare Hintergrundprotokolle.
+- Lokale Diagnoseberichte und exportierbare Betriebsprotokolle.
 
 Das Fahrzeugbild wird anhand der FIN aus den Herstellerdiensten geladen und nicht mit der APK mitgeliefert. Nicht jedes Fahrzeug stellt sämtliche Werte und Funktionen bereit.
 
@@ -70,7 +70,7 @@ Bildschirmfotos sind in allen App-Ansichten möglich, einschließlich Anmeldung 
 
 Unter **⋮ → Einstellungen → Sprache / Language** kannst du **Deutsch** oder **English** auswählen. Die Oberfläche wird direkt auf die gewählte Sprache umgestellt. Die Auswahl bleibt auch nach dem Schließen und erneuten Öffnen der App gespeichert.
 
-Die Sprachwahl gilt für Menüs, Fahrzeuganzeigen, Dialoge, Hilfe und neue Benachrichtigungen sowie für die Zahlen- und Datumsdarstellung. Bereits gespeicherte technische Protokolle und Fehlerberichte behalten ihren ursprünglichen Text. Individuelle Fahrzeugnamen bleiben unverändert.
+Die Sprachwahl gilt für Menüs, Fahrzeuganzeigen, Dialoge, Hilfe und neue Benachrichtigungen sowie für die Zahlen- und Datumsdarstellung. Bereits gespeicherte technische Protokolle und Diagnoseberichte behalten ihren ursprünglichen Text. Individuelle Fahrzeugnamen bleiben unverändert.
 
 Die Sprache der offiziellen Opel-Anmeldeseite wird separat vom Hersteller bestimmt. Das Land deines MyOpel-Kontos und deine Anmeldung werden durch die Sprachwahl in FahrzeugCockpit nicht verändert.
 
@@ -84,13 +84,13 @@ Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Ferns
 
 **Der handybasierte Ladestopp ist keine garantierte Ladebegrenzung im Fahrzeug.** Verspätete Werte oder Befehle können zu einer Überschreitung führen. Bei ausgeschaltetem Handy, erzwungenem Beenden oder fehlender Verbindung kann kein rechtzeitiger Stopp erfolgen. Das Ladeergebnis sollte während der Testphase kontrolliert werden.
 
-### Batterieverlauf, Hilfe und Fehlerberichte
+### Batterieverlauf, Hilfe und Diagnoseberichte
 
 Die durchgezogene Stufenlinie verbindet vorhandene Messwerte: Der letzte erfasste Wert wird bis zum nächsten Messpunkt waagerecht weitergeführt. Diese Verbindung stellt keine zusätzlichen Messungen dar. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
 
 **Batterieverlauf löschen** unter der Grafik löscht nach einer Sicherheitsabfrage den gesamten gespeicherten Verlauf des ausgewählten Fahrzeugs, unabhängig vom angezeigten Zeitraum. Neue Messungen werden anschließend wieder gespeichert.
 
-Das Drei-Punkte-Menü enthält **Einstellungen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Fehlerbericht und Lizenzhinweise. Fehlerberichte und Hintergrundprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
+Das Drei-Punkte-Menü enthält **Einstellungen**, **Nach Updates suchen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Diagnosebericht und Lizenzhinweise. Der aktuelle Diagnosebericht ist auch ohne Absturz abrufbar: zuerst eine verständliche Zusammenfassung, darunter technische Details zu Abrufen, SOH, Live-Verbindung und Fernbefehlen. Es wird nur der letzte Diagnosestand je Fahrzeug ersetzt; fehlende Werte erzeugen keine neuen Fehlerereignisse. Bis zu zehn gespeicherte Fehlerereignisse bleiben separat abrufbar. Diagnoseberichte und Betriebsprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
 
 ### Abhängigkeit von den Herstellerdiensten
 
@@ -116,7 +116,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.26**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.27**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -196,7 +196,7 @@ A successful sign-in normally survives app restarts and APK updates. Do not unin
 
 ## Settings and help
 
-The top menu contains **Settings** and **Help** (**Einstellungen** and **Hilfe** in German). Settings include language selection, vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
+The top menu contains **Settings**, **Check for updates** and **Help**. Settings include language selection, vehicle selection, a custom vehicle name, account and remote-control actions, background recording, diagnostics and license notices.
 
 Screenshots are allowed on all app screens, including sign-in and remote-control setup.
 
@@ -233,9 +233,9 @@ When reporting a problem, include:
 - App version, phone/Android version and the affected function.
 - What you expected, what happened and approximately when.
 - Whether the app was open, backgrounded or the screen was off.
-- If useful, an exported report from **Settings → Error report** or **Settings → Background log** (German: **Einstellungen → Fehlerbericht / Hintergrundprotokoll**).
+- If useful, an exported report from **Settings → Diagnostic report** or **Settings → Operating log** (German: **Einstellungen → Diagnosebericht / Betriebsprotokoll**).
 
-Reports can be shared or saved as text files in Downloads. Crash history keeps up to ten reports. Background diagnostics keep up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
+The current diagnostic report is available without a crash: a plain-language summary appears first, followed by technical details about fetches, SOH, the live connection and remote commands. Only the latest diagnostic state per vehicle is overwritten; missing fields do not create new error events. Reports can be shared or saved as text files in Downloads. Up to ten saved error events remain accessible separately. The operating log keeps up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
 
 Vehicle readings and history are stored on the phone. This project does not operate a separate login or telemetry server. Vehicle data and vehicle images are retrieved from the manufacturer; map tiles are loaded from OpenStreetMap.
 

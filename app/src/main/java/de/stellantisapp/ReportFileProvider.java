@@ -15,7 +15,7 @@ public final class ReportFileProvider extends ContentProvider {
     @Override public boolean onCreate(){return true;}
     private File file(Uri uri){
         java.util.List<String> parts=uri.getPathSegments();
-        if(parts.size()!=2||!"reports".equals(parts.get(0))||!parts.get(1).matches("FahrzeugCockpit-Fehlerbericht-[0-9-]+\\.txt"))throw new IllegalArgumentException(AppText.text("Unbekannte Berichtsdatei."));
+        if(parts.size()!=2||!"reports".equals(parts.get(0))||!parts.get(1).matches("FahrzeugCockpit-(?:Fehlerbericht|Diagnosebericht|Betriebsprotokoll)-[0-9-]+\\.txt"))throw new IllegalArgumentException(AppText.text("Unbekannte Berichtsdatei."));
         return new File(new File(getContext().getCacheDir(),"crash-reports"),parts.get(1));
     }
     @Override public String getType(Uri uri){file(uri);return "text/plain";}

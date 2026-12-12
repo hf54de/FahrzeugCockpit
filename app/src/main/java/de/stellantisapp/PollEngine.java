@@ -11,7 +11,7 @@ final class PollEngine {
         StellantisClient client=AppRuntime.client(context);
         if(!client.hasSession()){if(allowed.getAsBoolean()&&settings.enabled())AuthNotifications.requireLogin(context);throw new AuthenticationRequiredException();}
         VehicleSnapshot fresh;
-        try{fresh=client.snapshot(vehicle);}catch(Exception error){
+        try{fresh=Diagnostics.fetch(context,client,vehicle,"background");}catch(Exception error){
             if(AuthFailurePolicy.expiredSession(client,error)){
                 if(allowed.getAsBoolean()&&settings.enabled())AuthNotifications.requireLogin(context);
                 throw new AuthenticationRequiredException();

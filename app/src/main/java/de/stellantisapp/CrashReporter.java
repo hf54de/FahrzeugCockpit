@@ -71,10 +71,11 @@ final class CrashReporter {
     static void show(Context context){
         SharedPreferences prefs=context.getSharedPreferences("crash_report",0);List<String> reports=CrashReportHistory.read(prefs.getString("history",""),prefs.getString("last",""));
         LinearLayout panel=column(context);panel.setPadding(dp(context,16),dp(context,12),dp(context,16),dp(context,4));
-        panel.addView(label(context,AppText.text("Fehlerberichte (")+reports.size()+")",20,true));
-        TextView explanation=label(context,AppText.text("Neueste zuerst · bis zu zehn Berichte · zum Öffnen antippen"),12,false);explanation.setPadding(0,dp(context,8),0,dp(context,12));panel.addView(explanation);
+        panel.addView(label(context,AppText.text("Diagnosebericht"),20,true));
+        panel.addView(action(context,DiagnosticData.text("Aktuellen Diagnosebericht öffnen","Open current diagnostic report"),()->showReport(context,Diagnostics.report(context))));
+        TextView explanation=label(context,DiagnosticData.text("Gespeicherte Fehlerereignisse: neueste zuerst, bis zu zehn Berichte.","Saved error events: newest first, up to ten reports."),12,false);explanation.setPadding(0,dp(context,8),0,dp(context,12));panel.addView(explanation);
         ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);LinearLayout items=column(context);scroll.addView(items);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        if(reports.isEmpty())items.addView(label(context,AppText.text("Noch kein Fehlerbericht gespeichert."),15,false));
+        if(reports.isEmpty())items.addView(label(context,DiagnosticData.text("Keine gespeicherten Fehlerereignisse. Den aktuellen Diagnosebericht kannst du trotzdem oben öffnen.","No saved error events. You can still open the current diagnostic report above."),15,false));
         for(String report:reports){
             LinearLayout item=column(context);item.setPadding(dp(context,8),dp(context,12),dp(context,8),dp(context,12));
             String time=CrashReportHistory.line(report,"Zeit:");String version=CrashReportHistory.line(report,"App-Version:");
@@ -85,13 +86,15 @@ final class CrashReporter {
         divider(context,panel);Dialog dialog=dialog(context,panel);panel.addView(action(context,AppText.text("Schließen"),dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);
     }
     private static void showReport(Context context,String raw){
-        String report=exportText(context,raw),time=CrashReportHistory.line(raw,"Zeit:"),version=CrashReportHistory.line(raw,"App-Version:");
+        boolean current=raw.startsWith("FahrzeugCockpit – Diagnosebericht")||raw.startsWith("FahrzeugCockpit – Diagnostic report");
+        String report=current?raw:DiagnosticData.text("ZUSAMMENFASSUNG\nDie App hat zu diesem Zeitpunkt einen unbehandelten Fehler aufgezeichnet. Die genaue Ursache ist aus dem Fehlercode allein nicht sicher erkennbar. Dieser gespeicherte Bericht beschreibt das damalige Ereignis, nicht den aktuellen Zustand.\n\nTECHNISCHE DETAILS ZUR FEHLERANALYSE\n========================================\n","SUMMARY\nThe app recorded an unhandled error at this time. The exact cause cannot be established from the error code alone. This saved report describes that past event, not the current state.\n\nTECHNICAL DETAILS FOR ANALYSIS\n========================================\n")+exportText(context,raw);
+        String time=CrashReportHistory.line(raw,"Zeit:"),version=CrashReportHistory.line(raw,"App-Version:");
         LinearLayout panel=column(context);panel.setPadding(dp(context,16),dp(context,12),dp(context,16),dp(context,4));
-        panel.addView(label(context,time.isEmpty()?AppText.text("Fehlerbericht"):time,18,true));
+        panel.addView(label(context,time.isEmpty()?AppText.text("Diagnosebericht"):time,18,true));
         TextView subtitle=label(context,version.isEmpty()?AppText.text("App-Version beim Fehler: nicht gespeichert"):AppText.text("App-Version: ")+version,13,false);subtitle.setPadding(0,dp(context,6),0,dp(context,8));panel.addView(subtitle);divider(context,panel);
-        ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);TextView text=label(context,report,13,false);text.setTextIsSelectable(true);text.setPadding(0,0,0,dp(context,12));scroll.addView(text);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);TextView text=label(context,report,13,false);text.setText(ReportText.format(report));text.setTextIsSelectable(true);text.setPadding(0,0,0,dp(context,12));scroll.addView(text);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         divider(context,panel);LinearLayout actions=new LinearLayout(context);
-        TextView copy=action(context,AppText.text("Kopieren"),()->{context.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText(AppText.text("FahrzeugCockpit Fehlerbericht"),report));Toast.makeText(context,AppText.text("Bericht kopiert."),Toast.LENGTH_SHORT).show();});
+        TextView copy=action(context,AppText.text("Kopieren"),()->{context.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText(AppText.text("Diagnosebericht"),report));Toast.makeText(context,AppText.text("Bericht kopiert."),Toast.LENGTH_SHORT).show();});
         TextView share=action(context,AppText.text("Teilen"),()->ReportExport.share(context,report));TextView save=action(context,AppText.text("Speichern"),()->ReportExport.save(context,report));save.setContentDescription(AppText.text("Ausgewählten Bericht in Downloads speichern"));
         actions.addView(copy,new LinearLayout.LayoutParams(0,-2,1));actions.addView(share,new LinearLayout.LayoutParams(0,-2,1));actions.addView(save,new LinearLayout.LayoutParams(0,-2,1));panel.addView(actions);
         Dialog dialog=dialog(context,panel);panel.addView(action(context,AppText.text("Zurück zur Liste"),dialog::dismiss),new LinearLayout.LayoutParams(-1,-2));showSized(context,dialog);

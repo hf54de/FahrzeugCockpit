@@ -446,7 +446,7 @@ public final class MainActivity extends Activity {
         StellantisClient.Vehicle selected = current;
         job(AppText.text("Akkustand abrufen …"), () -> {
             VehicleSnapshot fresh;
-            try{fresh=client.snapshot(selected);}catch(Exception error){
+            try{fresh=Diagnostics.fetch(this,client,selected,"foreground");}catch(Exception error){
                 runOnUiThread(()->{if(!isDestroyed()&&dashboard!=null&&current!=null&&selected.id.equals(current.id))dashboard.connection(false);});
                 throw error;
             }
@@ -532,8 +532,8 @@ public final class MainActivity extends Activity {
         TextView intervalLabel=new TextView(this);intervalLabel.setText(AppText.text("Normales Abrufintervall"));intervalLabel.setTextColor(MUTED);intervalLabel.setPadding(0,dp(10),0,dp(4));form.addView(intervalLabel);
         long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText(AppText.text("Letzter Hintergrundabruf: ")+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("poll_status","")));form.addView(last);}
         Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
-        TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Hintergrundprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
-        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
+        TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Betriebsprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
+        settingsAction(form,AppText.text("Diagnosebericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
         AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
         java.util.function.Consumer<Runnable> saveSettings=afterSave->{
@@ -639,18 +639,21 @@ public final class MainActivity extends Activity {
         String access=credentials.optString("access_token","");if(access.isEmpty())return;
         if(liveConnection!=null&&liveConnection.active()&&vehicle.vin.equals(liveConnection.vehicle)&&access.equals(liveConnection.token))return;
         stopLive();
+        liveDiagnosticVehicle=vehicle.id;Diagnostics.live(this,vehicle.id,"connecting");
         long generation=liveGeneration;
         liveConnection=new RemoteEventConnection(vehicle.vin,access,event->runOnUiThread(()->{
             if(isDestroyed()||generation!=liveGeneration||dashboard==null||current==null||!current.id.equals(vehicle.id))return;
             if(vehicleEvents.accept(event,vehicle.vin))try{
+                Diagnostics.live(this,vehicle.id,"received");
                 JSONObject doors=event.optJSONObject("doors_state");int code=doors==null?-1:doors.optInt("doors_locking_state",-1);
                 liveState=code==1||code==3?AppText.text("Verbunden; Verriegelungsmeldung empfangen."):AppText.text("Verbunden; Fahrzeugmeldung ohne eindeutigen Verriegelungswert empfangen.");
                 snapshot=vehicleEvents.apply(snapshot);bindDashboard();
             }catch(Exception ignored){}
-            else{liveState=AppText.text("Verbunden; Fahrzeugmeldung konnte nicht als neuer Status übernommen werden.");dashboard.live(liveState);}
-        }),status->runOnUiThread(()->{if(!isDestroyed()&&generation==liveGeneration&&dashboard!=null){liveState=status;dashboard.live(status);}}));
+            else{Diagnostics.live(this,vehicle.id,"unusable");liveState=AppText.text("Verbunden; Fahrzeugmeldung konnte nicht als neuer Status übernommen werden.");dashboard.live(liveState);}
+        }),status->runOnUiThread(()->{if(!isDestroyed()&&generation==liveGeneration&&dashboard!=null){liveState=status;dashboard.live(status);Diagnostics.live(this,vehicle.id,AppText.matches(status,"Verbunden; warte auf neue Fahrzeugmeldung.")?"waiting":AppText.matches(status,"Verbunden; Fahrzeugstatus empfangen.")?"received":AppText.matches(status,"Live-Verbindung wird aufgebaut.")?"connecting":"failed");}}));
     }
-    private void stopLive(){liveGeneration++;if(liveConnection!=null){liveConnection.close();liveConnection=null;}liveState="";}
+    private String liveDiagnosticVehicle="";
+    private void stopLive(){if(!liveDiagnosticVehicle.isEmpty()){Diagnostics.live(this,liveDiagnosticVehicle,"paused");liveDiagnosticVehicle="";}liveGeneration++;if(liveConnection!=null){liveConnection.close();liveConnection=null;}liveState="";}
     private void confirmCommand(RemoteCommand command){
         if(busy||current==null)return;
         StellantisClient.Vehicle vehicle=current;VehicleSnapshot state=snapshot;
@@ -659,6 +662,7 @@ public final class MainActivity extends Activity {
                     if(busy)return;
                     if(!remoteReady){startRemoteSetup();return;}
                     try{command.parameters(state);}catch(Exception error){new AlertDialog.Builder(this).setTitle(AppText.text("Befehl nicht gesendet")).setMessage(safeMessage(error)).setPositiveButton("OK",null).show();return;}
+                    Diagnostics.commandStart(this,vehicle.id,command);
                     commandInFlight=command.label();
                     updateCommandStatus(command.label()+AppText.text(": wird vorbereitet …"));
                     setBusy(true);
@@ -666,7 +670,7 @@ public final class MainActivity extends Activity {
                         public VehicleSnapshot readState(long started) throws Exception {
                             VehicleSnapshot observed=snapshot;
                             if(RemoteCommandState.reached(command,observed,started,System.currentTimeMillis()))return observed;
-                            VehicleSnapshot fresh=client.snapshot(vehicle);
+                            VehicleSnapshot fresh=Diagnostics.fetch(MainActivity.this,client,vehicle,"command_check");
                             try{history.record(vehicle.id,fresh);}catch(Exception ignored){}
                             runOnUiThread(()->{if(!isDestroyed()&&dashboard!=null&&current!=null&&vehicle.id.equals(current.id)){
                                 try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fresh));}catch(Exception ignored){snapshot=fresh;}
@@ -675,11 +679,16 @@ public final class MainActivity extends Activity {
                             return fresh;
                         }
                         public RemoteMqtt.Result send(VehicleSnapshot value,java.util.function.Consumer<String> progress) throws Exception {
-                            JSONObject credentials=remoteAuthorization.credentials();
-                            return new RemoteMqtt().send(credentials,vehicle,command,value,progress,()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
+                            Diagnostics.commandSending(MainActivity.this,vehicle.id);
+                            try{
+                                JSONObject credentials=remoteAuthorization.credentials();
+                                RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,value,progress,()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
+                                Diagnostics.commandReply(MainActivity.this,vehicle.id,result);return result;
+                            }catch(Exception error){Diagnostics.commandError(MainActivity.this,vehicle.id);throw error;}
                         }
                     },status->runOnUiThread(()->{if(!isDestroyed())updateCommandStatus(status);}),result->runOnUiThread(()->{
                         if(isDestroyed())return;
+                        Diagnostics.commandFinished(this,vehicle.id,result.completed);
                         commandRunner=null;commandInFlight="";setBusy(false);updateCommandStatus(result.message);
                         if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);
                         if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy&&!isDestroyed())fetchBattery();},10000);
@@ -755,6 +764,6 @@ public final class MainActivity extends Activity {
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
-    @Override protected void onDestroy(){if(commandRunner!=null)commandRunner.cancel();if(updater!=null)updater.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }
