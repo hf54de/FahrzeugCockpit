@@ -37,7 +37,7 @@ final class DashboardView extends LinearLayout {
     private TextView chargeHeading;
     private String vehicleName="";
     private final List<View> commands=new ArrayList<>();
-    private boolean remoteReady,working;
+    private boolean remoteReady,working,remotePending;
     private String commandStatus=AppText.text("Noch kein Befehl");
     private int scrollPosition;
     private ScrollView scroll;
@@ -88,8 +88,8 @@ final class DashboardView extends LinearLayout {
     private boolean connectionConfirmed(){return data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached")&&!Boolean.FALSE.equals(connected);}
     void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
     private String connectionHint(){return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
-    private String remoteHint(){return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
-    private void updateLamps(){connectionLamp.state(connectionConfirmed(),connectionHint());remoteLamp.state(remoteReady,remoteHint());}
+    private String remoteHint(){if(remotePending)return AppText.text("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.");return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
+    private void updateLamps(){connectionLamp.state(connectionConfirmed(),connectionHint());remoteLamp.state(remoteReady||remotePending,remoteHint());remoteLamp.blink(remotePending);}
     private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
     void info(String value){info=value;updateInfo();}
     void live(String value){liveState=value;updateInfo();}
@@ -104,6 +104,7 @@ final class DashboardView extends LinearLayout {
     private String chargeHeadingText(){return AppText.text("Ladestand · ")+format(data==null?null:data.level,0," %");}
     private void rememberScroll(){if(scroll!=null&&scroll.isLaidOut())scrollPosition=scroll.getScrollY();}
     void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}updateLamps();}
+    void remotePending(boolean value){remotePending=value;updateLamps();}
     void busy(boolean value){working=value;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);refresh.setEnabled(!value);account.setEnabled(!value);if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
     private void render() {
         updateLamps();
@@ -126,7 +127,7 @@ final class DashboardView extends LinearLayout {
         LinearLayout indicators=row(body);
         tile(indicators,"plug",data==null||data.plugged==null?AppText.text("Nicht verfügbar"):data.plugged?AppText.text("Eingesteckt"):AppText.text("Ausgesteckt"),data!=null&&Boolean.TRUE.equals(data.plugged),false);
         tile(indicators,"battery",data==null?AppText.text("Nicht verfügbar"):charging(data.charging),data!=null&&"InProgress".equals(data.charging),false);
-        tile(indicators,"heart","SOH "+format(data==null?null:data.soh,0," %"),false,false);
+        tile(indicators,"heart",data==null||data.soh==null?AppText.text("SOH nicht verfügbar"):"SOH "+format(data.soh,0," %"),false,false);
         LinearLayout car=card(body);FrameLayout image=new FrameLayout(getContext());
         imageView=new ImageView(getContext());imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);imageView.setScaleX(.95f);imageView.setScaleY(.95f);imageView.setPadding(dp(18),dp(16),dp(18),dp(4));imageView.setContentDescription(AppText.text("Fahrzeugbild vom Fahrzeughersteller"));
         image.addView(imageView,new FrameLayout.LayoutParams(-1,dp(190),Gravity.CENTER));
@@ -135,9 +136,9 @@ final class DashboardView extends LinearLayout {
         TextView placeholder=label(AppText.text("Fahrzeugbild"),12,MUTED);placeholder.setGravity(Gravity.CENTER);fallback.addView(placeholder);image.addView(fallback,new FrameLayout.LayoutParams(-1,-1));imageFallback=fallback;
         car.addView(image,new LayoutParams(-1,dp(220)));picture(picture);
         LinearLayout metrics=new LinearLayout(getContext());metrics.setPadding(dp(5),0,dp(5),dp(13));
-        metric(metrics,AppText.text("Innenraum"),format(data==null?null:data.temperature,1," °C"));
+        metric(metrics,AppText.text("Außentemperatur"),format(data==null?null:data.temperature,1," °C"));
         metric(metrics,AppText.text("Km-Stand"),format(data==null?null:data.mileage,2," km"));
-        metric(metrics,"Trip",format(data==null?null:data.trip,2," km"));
+        metric(metrics,AppText.text("Letzte Fahrt"),format(data==null?null:data.trip,2," km"));
         metric(metrics,AppText.text("Reichweite"),format(data==null?null:data.range,2," km"));car.addView(metrics);
         LinearLayout first=row(body);boolean receivedData=connectionConfirmed();tile(first,"connected",receivedData?AppText.text("Verbunden"):AppText.text("Verbindung wird geprüft"),receivedData,false);
         tile(first,"wake",AppText.text("Aufwecken"),false,true);tile(first,"charge",AppText.text("Laden Start"),data!=null&&"InProgress".equals(data.charging),true);tile(first,"stop",AppText.text("Laden Stopp"),data!=null&&!data.charging.isEmpty()&&!"InProgress".equals(data.charging),true);
@@ -253,7 +254,17 @@ final class DashboardView extends LinearLayout {
     /** Small visible lamp within a separate, generously sized touch target. */
     private static final class StatusLamp extends FrameLayout {
         private final View dot;
+        private boolean blinking;
         StatusLamp(Context context){super(context);dot=new View(context);float density=getResources().getDisplayMetrics().density;int diameter=Math.round(12*density);addView(dot,new FrameLayout.LayoutParams(diameter,diameter,Gravity.CENTER));setFocusable(true);TouchFeedback.apply(this);}
+        void blink(boolean value){blinking=value;updateBlink();}
+        private void updateBlink(){
+            if(blinking&&isShown()){
+                if(dot.getAnimation()==null){android.view.animation.AlphaAnimation pulse=new android.view.animation.AlphaAnimation(1f,0.15f);pulse.setDuration(500);pulse.setRepeatMode(android.view.animation.Animation.REVERSE);pulse.setRepeatCount(android.view.animation.Animation.INFINITE);dot.startAnimation(pulse);}
+            }else dot.clearAnimation();
+        }
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();updateBlink();}
+        @Override protected void onDetachedFromWindow(){dot.clearAnimation();super.onDetachedFromWindow();}
+        @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(dot!=null)updateBlink();}
         void alignTowardNext(){FrameLayout.LayoutParams position=(FrameLayout.LayoutParams)dot.getLayoutParams();position.gravity=Gravity.CENTER_VERTICAL|Gravity.END;dot.setLayoutParams(position);}
         void state(boolean active,String hint){
             setSelected(active);setContentDescription(hint);setTooltipText(hint);

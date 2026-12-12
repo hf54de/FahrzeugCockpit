@@ -44,6 +44,7 @@ final class RemoteMqtt {
             progress.accept(command.label()+AppText.text(": gesendet – Bestätigung abwarten …"));socket.setSoTimeout(1500);
             long deadline=System.currentTimeMillis()+60000,lastPing=System.currentTimeMillis();
             while(System.currentTimeMillis()<deadline){
+                if(!allowed.getAsBoolean())throw new java.io.InterruptedIOException(AppText.text("Fernbefehl beendet."));
                 Frame frame=read(input);
                 if(frame==null){if(System.currentTimeMillis()-lastPing>20000){packet(output,0xc0,new byte[0]);lastPing=System.currentTimeMillis();}continue;}
                 if(frame.type!=3)continue;

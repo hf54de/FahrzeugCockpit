@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.20**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.22**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -32,6 +32,8 @@ Die kleine Datei `APK/version.json` wird beim Build und beim Aufruf von **Reposi
 ### Statusanzeigen
 
 Links neben dem zentrierten Fahrzeugnamen stehen zwei kleine LEDs ohne Beschriftung: links die Datenverbindung, rechts die eingerichtete Fernsteuerung. Grün bedeutet letzter Fahrzeugabruf erfolgreich beziehungsweise Fernsteuerungsfreigabe eingerichtet; Grau bedeutet nicht bestätigt, Abruf fehlgeschlagen oder noch nicht eingerichtet. Antippen einer LED zeigt eine kurze Erklärung. Gespeicherte Werte allein bestätigen keine aktuelle Datenverbindung. Eine grüne Fernsteuerungs-LED garantiert keine Befehlsausführung.
+
+Bei einem manuell gesendeten Fernbefehl blinkt die rechte LED grün bis zum Abschluss, auch während geplanter Wiederholungen. Fehlt die Bestätigung, sind höchstens drei Versuche mit etwa einer Minute Mindestabstand vorgesehen. Vor einer Wiederholung wird der Fahrzeugstatus geprüft; ein aktueller, bestätigter Zielzustand beendet die Wiederholungen. Hupe und Finder-Licht werden nicht automatisch wiederholt. Bleibt der Erfolg unbestätigt, erscheint eine Meldung zum Prüfen des Fahrzeugstatus. Beim vollständigen Beenden der App werden ausstehende Wiederholungen abgebrochen.
 
 ### Funktionen
 
@@ -112,7 +114,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.20**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.22**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -141,6 +143,8 @@ The build and **Repository-aktualisieren.bat** automatically prepare `APK/versio
 ## Status indicators
 
 Two small unlabeled LEDs sit to the left of the centered vehicle name: data connection on the left, remote-control authorization on the right. Green means the latest vehicle-data request succeeded or remote control is set up; gray means unconfirmed, request failed, or not set up. Tap either LED for an explanation. Cached values alone do not confirm a current connection. A green remote-control LED does not guarantee command execution.
+
+While a manually requested remote command is pending, the right LED blinks green, including between retries. Missing confirmations allow up to three attempts at least about one minute apart. Vehicle status is checked before resending; a fresh observation confirming the target state ends the operation. Horn and finder lights are never automatically repeated. If success remains unconfirmed, a message asks you to check vehicle status. Fully closing the app cancels pending retries.
 
 ## Features
 

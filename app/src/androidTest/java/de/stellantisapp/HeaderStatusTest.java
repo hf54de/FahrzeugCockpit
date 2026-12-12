@@ -33,6 +33,10 @@ public class HeaderStatusTest {
                 view.bind("documentation",fresh,null,LocalDate.now(),new ArrayList<>());assertTrue(connection.isSelected());
                 view.connection(false);assertFalse(connection.isSelected());view.remote(true,"—");assertTrue(remote.isSelected());assertFalse(connection.isSelected());
                 view.connection(true);assertTrue(connection.isSelected());
+                view.remotePending(true);assertTrue(remote.getContentDescription().toString().contains("Befehl läuft"));
+                assertNotNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());
+                assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());
+                view.remotePending(false);assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());assertTrue(remote.isSelected());
             });instrumentation.waitForIdleSync();
             instrumentation.runOnMainSync(()->{
                 DashboardView view=dashboard[0];View left=view.findViewWithTag("connection_status_led"),right=view.findViewWithTag("remote_status_led"),title=view.findViewWithTag("vehicle_header_title");

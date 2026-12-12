@@ -51,6 +51,7 @@ public final class MainActivity extends Activity {
     private boolean remoteReady,remoteChecked,remoteWizard,remoteSetupQueued;
     private String lastCommand=AppText.text("Noch kein Befehl");
     private String commandInFlight="";
+    private RemoteCommandRunner commandRunner;
     private EditText smsInput,pinInput;
     private final VehicleEvents vehicleEvents=new VehicleEvents();
     private RemoteEventConnection liveConnection;
@@ -63,7 +64,7 @@ public final class MainActivity extends Activity {
     private TextView backgroundPowerStatus;
     private AppUpdater updater;
     private DashboardView dashboard;
-    private VehicleSnapshot snapshot;
+    private volatile VehicleSnapshot snapshot;
     private JSONObject lastTrip;
     private String tripVehicleId="";
     private long tripFetchedAt;
@@ -331,6 +332,7 @@ public final class MainActivity extends Activity {
         dashboard.bind(id, snapshot, vehiclePicture, historyRange, historyPoints);
         dashboard.vehicleName(getSharedPreferences("dashboard",0).getString("name_"+id,""));
         dashboard.remote(remoteReady,lastCommand);
+        dashboard.remotePending(!commandInFlight.isEmpty());
         dashboard.live(liveState);
         dashboard.busy(busy);
     }
@@ -639,17 +641,40 @@ public final class MainActivity extends Activity {
         StellantisClient.Vehicle vehicle=current;VehicleSnapshot state=snapshot;
         new AlertDialog.Builder(this).setTitle(command.confirmation()).setMessage(remoteReady?AppText.text("Soll der Befehl jetzt an dein Fahrzeug gesendet werden?"):AppText.text("Dafür muss zuerst die Fernsteuerung eingerichtet werden. Es wird jetzt noch kein Fahrzeugbefehl gesendet."))
                 .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(remoteReady?AppText.text("Senden"):AppText.text("Einrichten"),(dialog,which)->{
+                    if(busy)return;
                     if(!remoteReady){startRemoteSetup();return;}
                     try{command.parameters(state);}catch(Exception error){new AlertDialog.Builder(this).setTitle(AppText.text("Befehl nicht gesendet")).setMessage(safeMessage(error)).setPositiveButton("OK",null).show();return;}
                     commandInFlight=command.label();
                     updateCommandStatus(command.label()+AppText.text(": wird vorbereitet …"));
-                    job(command.label()+" …",()->{
-                    JSONObject credentials=remoteAuthorization.credentials();
-                    RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,state,status->runOnUiThread(()->{if(!isDestroyed())updateCommandStatus(status);}));
-                    return ()->{commandInFlight="";updateCommandStatus(result.message);if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy)fetchBattery();},10000);else new AlertDialog.Builder(this).setTitle(AppText.text("Befehlsrückmeldung")).setMessage(result.message).setPositiveButton("OK",null).show();};
-                });}).show();
+                    setBusy(true);
+                    commandRunner=new RemoteCommandRunner(command,state,IO,(delay,action)->polling.postDelayed(action,delay),new RemoteCommandRunner.Operations(){
+                        public VehicleSnapshot readState(long started) throws Exception {
+                            VehicleSnapshot observed=snapshot;
+                            if(RemoteCommandState.reached(command,observed,started,System.currentTimeMillis()))return observed;
+                            VehicleSnapshot fresh=client.snapshot(vehicle);
+                            try{history.record(vehicle.id,fresh);}catch(Exception ignored){}
+                            runOnUiThread(()->{if(!isDestroyed()&&dashboard!=null&&current!=null&&vehicle.id.equals(current.id)){
+                                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fresh));}catch(Exception ignored){snapshot=fresh;}
+                                bindDashboard();dashboard.connection(true);
+                            }});
+                            return fresh;
+                        }
+                        public RemoteMqtt.Result send(VehicleSnapshot value,java.util.function.Consumer<String> progress) throws Exception {
+                            JSONObject credentials=remoteAuthorization.credentials();
+                            return new RemoteMqtt().send(credentials,vehicle,command,value,progress,()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
+                        }
+                    },status->runOnUiThread(()->{if(!isDestroyed())updateCommandStatus(status);}),result->runOnUiThread(()->{
+                        if(isDestroyed())return;
+                        commandRunner=null;commandInFlight="";setBusy(false);updateCommandStatus(result.message);
+                        if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);
+                        if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy&&!isDestroyed())fetchBattery();},10000);
+                        else if(resumed)new AlertDialog.Builder(this).setTitle(AppText.text("Befehlsrückmeldung")).setMessage(result.message).setPositiveButton("OK",null).show();
+                        drainBrowserCallback();drainRemoteSetup();drainLoginNotice();
+                    }),System::currentTimeMillis);
+                    commandRunner.start();
+                }).show();
     }
-    private void updateCommandStatus(String status){lastCommand=status;if(dashboard!=null)dashboard.remote(remoteReady,status);info(status);}
+    private void updateCommandStatus(String status){lastCommand=status;if(dashboard!=null){dashboard.remote(remoteReady,status);dashboard.remotePending(!commandInFlight.isEmpty());}info(status);}
     private static String chargingLabel(String state) {
         switch (state) {
             case "InProgress": return AppText.text("Wird geladen");
@@ -715,6 +740,6 @@ public final class MainActivity extends Activity {
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onResume() {super.onResume();allowScreenCapture();if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
-    @Override protected void onDestroy(){if(updater!=null)updater.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(commandRunner!=null)commandRunner.cancel();if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

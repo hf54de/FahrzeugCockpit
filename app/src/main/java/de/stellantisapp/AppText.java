@@ -169,6 +169,9 @@ final class AppText {
         values.put("Fahrzeugbild vom Fahrzeughersteller","Vehicle image from the manufacturer");
         values.put("Fahrzeugbild","Vehicle image");
         values.put("Innenraum","Interior");
+        values.put("Außentemperatur","Outside temperature");
+        values.put("Letzte Fahrt","Last trip");
+        values.put("SOH nicht verfügbar","SOH unavailable");
         values.put("Km-Stand","Odometer");
         values.put("Reichweite","Range");
         values.put("Verbunden","Connected");
@@ -538,6 +541,12 @@ final class AppText {
         values.put("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.","Data connection: not yet confirmed, or the last request failed.");
         values.put("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden.","Remote control enabled: authorization is set up. Each command still needs confirmation from the vehicle.");
         values.put("Fernsteuerung: nicht eingerichtet.","Remote control: not set up.");
+        values.put("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.","Remote control: command in progress. Waiting for confirmation; the green LED also blinks while retries are pending.");
+        values.put(": gewünschter Fahrzeugstatus bestätigt; keine Wiederholung nötig.",": requested vehicle state confirmed; no retry needed.");
+        values.put(": Befehl nicht bestätigt. Bitte Fahrzeugstatus prüfen.",": command not confirmed. Please check the vehicle status.");
+        values.put(" · Versuch "," · attempt ");
+        values.put("Fernbefehl beendet.","Remote command ended.");
+        values.put(". Fahrzeugstatus wird vor einer Wiederholung geprüft.",". Vehicle status will be checked before retrying.");
         ENGLISH=Collections.unmodifiableMap(values);
         List<String> fragments=new ArrayList<>(values.keySet());
         fragments.sort((a,b)->Integer.compare(b.length(),a.length()));
