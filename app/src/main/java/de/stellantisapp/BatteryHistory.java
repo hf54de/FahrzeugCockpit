@@ -40,6 +40,12 @@ final class BatteryHistory extends SQLiteOpenHelper {
         try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute>=? AND minute<? ORDER BY minute",new String[]{vehicle,Long.toString(start/60000),Long.toString(end/60000)})){
             while(cursor.moveToNext())sampler.add(new Point(cursor.getLong(0),cursor.getDouble(1)));
         }
-        return sampler.finish();
+        // Read one earlier observation only to continue the display at the range boundary.
+        // Every actual observation inside the range remains part of the sampled curve.
+        Point preceding=null;
+        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute<? ORDER BY minute DESC LIMIT 1",new String[]{vehicle,Long.toString(start/60000)})){
+            if(cursor.moveToFirst())preceding=new Point(cursor.getLong(0),cursor.getDouble(1));
+        }
+        return sampler.finish(preceding);
     }
 }

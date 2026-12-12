@@ -26,4 +26,14 @@ final class HistorySampler {
         first=min=max=last=null;
     }
     List<BatteryHistory.Point> finish(){flush();return result;}
+    List<BatteryHistory.Point> finish(BatteryHistory.Point preceding){
+        flush();
+        // This is a drawing anchor, never an additional stored measurement.
+        // No earlier value means no backward extrapolation; empty ranges stay empty.
+        if(result.isEmpty()||preceding==null||preceding.time>=start||result.get(0).time<=start)return result;
+        List<BatteryHistory.Point> visible=new ArrayList<>(result.size()+1);
+        visible.add(new BatteryHistory.Point(start,preceding.level));
+        visible.addAll(result);
+        return visible;
+    }
 }
