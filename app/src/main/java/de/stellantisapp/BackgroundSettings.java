@@ -6,8 +6,17 @@ import org.json.JSONObject;
 
 final class BackgroundSettings {
     final SharedPreferences prefs;
-    BackgroundSettings(Context context){prefs=context.getSharedPreferences("background_recording",Context.MODE_PRIVATE);}
+    BackgroundSettings(Context context){this(context.getSharedPreferences("background_recording",Context.MODE_PRIVATE));}
+    BackgroundSettings(SharedPreferences prefs){this.prefs=prefs;}
     boolean enabled(){return prefs.getBoolean("enabled",false);}
+    /** Persist user intent independently of whether Android can schedule a job right now. */
+    boolean saveSelection(boolean enabled,int minutes){
+        SharedPreferences.Editor edit=prefs.edit().putBoolean("enabled",enabled).putInt("minutes",minutes==30||minutes==60?minutes:15);
+        if(enabled){if(!enabled())edit.putBoolean("monitor_paused",false);}
+        else{edit.putBoolean("monitor_paused",true);for(String key:prefs.getAll().keySet())if(key.startsWith("auto_"))edit.remove(key);}
+        return edit.commit();
+    }
+    boolean persistForUpdate(){return prefs.edit().putBoolean("enabled",enabled()).putInt("minutes",minutes()).commit();}
     int minutes(){int value=prefs.getInt("minutes",15);return value==30||value==60?value:15;}
     int limit(String id){return Math.max(1,Math.min(100,prefs.getInt("limit_"+id,90)));}
     boolean automatic(String id){return enabled()&&prefs.getBoolean("auto_"+id,false);}

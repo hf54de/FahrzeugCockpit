@@ -101,7 +101,7 @@ public final class MainActivity extends Activity {
             client = new StellantisClient(config, new HttpsTransport(), new SecureSessionStore(this));
             remoteAuthorization = new RemoteAuthorization(client,new SecureSessionStore(this,"remote_session","stellantis_remote_v1"),new OtpHttpsExchange());
             history = new BatteryHistory(getApplicationContext());
-            BackgroundJobs.configure(this);
+            BackgroundJobs.restore(this);
             pendingAuthorization = new PendingAuthorization(new SecureSessionStore(this, "pending_login", "stellantis_pending_v1"));
             if (getIntent().getData() != null) {
                 queuedBrowserCallback = getIntent().getData().toString();
@@ -536,20 +536,40 @@ public final class MainActivity extends Activity {
         settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);settingsAction(form,AppText.text("Nach Updates suchen"),11,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
         AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
-        int[] actionIds={1,6,2,3,5,4,7,8,11};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
-        settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        java.util.function.Consumer<Runnable> saveSettings=afterSave->{
             boolean requested=enabled.isChecked();int minutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
             settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            for(TextView action:actions)action.setEnabled(false);
             Runnable save=()->{
                 try{
-                    if(requested)settings.prefs.edit().putBoolean("enabled",true).putBoolean("monitor_paused",false).putInt("minutes",minutes).apply();else{settings.disable();ChargingMonitor.stop(this);}
-                    BackgroundJobs.configure(this);bindDashboard();startMinuteMonitorIfCharging();activation.setText(requested?AppText.text("Hintergrundaufzeichnung aktiviert"):AppText.text("Hintergrundaufzeichnung ausgeschaltet"));
-                }catch(Exception error){settings.disable();ChargingMonitor.stop(this);try{BackgroundJobs.configure(this);}catch(Exception ignored){}enabled.setChecked(false);activation.setText(AppText.text("Hintergrundaufzeichnung nicht aktiviert: Planung fehlgeschlagen."));}
-                finally{if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);}
+                    boolean changed=requested!=settings.enabled()||minutes!=settings.minutes();
+                    if(!settings.saveSelection(requested,minutes)){
+                        activation.setText(AppText.text("Die Hintergrund-Einstellung konnte nicht gespeichert werden. Bitte erneut versuchen."));return;
+                    }
+                    if(changed)BackgroundTrace.add(this,requested?AppText.text("Hintergrundaufzeichnung vom Benutzer aktiviert."):AppText.text("Hintergrundaufzeichnung vom Benutzer ausgeschaltet."));
+                    if(!requested)ChargingMonitor.stop(this);
+                    boolean scheduled=BackgroundJobs.restore(this);bindDashboard();
+                    if(scheduled){startMinuteMonitorIfCharging();activation.setText(requested?AppText.text("Hintergrundaufzeichnung aktiviert"):AppText.text("Hintergrundaufzeichnung ausgeschaltet"));}
+                    else activation.setText(AppText.text("Einstellung gespeichert. Android-Planung fehlgeschlagen; erneuter Versuch beim nächsten App-Start."));
+                    if(afterSave!=null)afterSave.run();
+                }catch(Exception error){
+                    activation.setText(AppText.text("Gespeicherte Hintergrund-Einstellung bleibt erhalten. Der Vorgang konnte nicht abgeschlossen werden; bitte erneut versuchen."));
+                    BackgroundTrace.add(this,AppText.text("Fehler beim Anwenden der Hintergrund-Einstellung; gespeicherte Auswahl bleibt erhalten."));
+                }finally{
+                    if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    for(TextView action:actions)action.setEnabled(true);
+                }
             };
-            Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?AppText.text("Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben."):AppText.text("Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben."));if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);};
-            if(requested&&!ChargingMonitor.notificationsAllowed(this)){activation.setText(AppText.text("Benachrichtigungsfreigabe wird benötigt …"));notificationAccess(save,denied);}else save.run();
-        }));
+            Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?AppText.text("Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben."):AppText.text("Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben."));if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);for(TextView action:actions)action.setEnabled(true);};
+            if(requested&&!settings.enabled()&&!ChargingMonitor.notificationsAllowed(this)){activation.setText(AppText.text("Benachrichtigungsfreigabe wird benötigt …"));notificationAccess(save,denied);}else save.run();
+        };
+        int[] actionIds={1,6,2,3,5,4,7,8,11};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{
+            Runnable navigate=()->{settingsDialog.dismiss();accountAction(id);};
+            int selectedMinutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
+            if(id==11&&(enabled.isChecked()!=settings.enabled()||selectedMinutes!=settings.minutes()))saveSettings.accept(navigate);
+            else navigate.run();
+        });}
+        settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->saveSettings.accept(null)));
         language.setOnClickListener(v->{
             if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
             new AlertDialog.Builder(this).setTitle("Sprache / Language").setSingleChoiceItems(new String[]{"Deutsch","English"},AppText.english()?1:0,(dialog,which)->{
@@ -739,7 +759,7 @@ public final class MainActivity extends Activity {
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onResume() {super.onResume();allowScreenCapture();if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
     @Override protected void onDestroy(){if(commandRunner!=null)commandRunner.cancel();if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

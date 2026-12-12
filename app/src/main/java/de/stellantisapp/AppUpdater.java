@@ -107,6 +107,9 @@ final class AppUpdater {
                 String hash;try(InputStream input=new FileInputStream(file)){hash=UpdateInfo.transfer(input,new OutputStream(){@Override public void write(int value){} @Override public void write(byte[] bytes,int offset,int count){}},UpdateInfo.MAX_APK,()->!closed&&!cancelled);}
                 if(!hash.equals(info.sha256))throw new IOException("Update checksum");validate(file,info);
                 ui(()->{done();if(cancelled)return;try{
+                    if(!new BackgroundSettings(activity).persistForUpdate()){
+                        message(AppText.text("Die Hintergrund-Einstellung konnte nicht gespeichert werden. Bitte erneut versuchen."));return;
+                    }
                     Uri uri=UpdateFileProvider.uri(activity);
                     Intent install=new Intent(Intent.ACTION_VIEW).setDataAndType(uri,UpdateFileProvider.MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     install.setClipData(ClipData.newRawUri("FahrzeugCockpit.apk",uri));activity.startActivity(install);
