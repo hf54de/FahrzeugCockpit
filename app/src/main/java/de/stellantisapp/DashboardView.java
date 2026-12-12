@@ -67,7 +67,7 @@ final class DashboardView extends LinearLayout {
         refresh=new DashboardIcon(context,"refresh",MUTED);refresh.setPadding(dp(12),dp(12),dp(12),dp(12));refresh.setContentDescription(AppText.text("Fahrzeugdaten aktualisieren"));
         actions.addView(refresh,new LayoutParams(dp(48),dp(48)));refresh.setOnClickListener(v->listener.refresh());
         TouchFeedback.apply(refresh);
-        TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Konto und Fahrzeuge"));account=more;
+        TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;
         actions.addView(more,new LayoutParams(dp(40),dp(48)));more.setOnClickListener(v->listener.account(v));addView(bar,new LayoutParams(-1,dp(48)));
         TouchFeedback.apply(more);
         progress=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);

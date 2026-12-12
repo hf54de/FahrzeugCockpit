@@ -42,6 +42,7 @@ final class AppText {
         values.put("Mit deinem Opel verbinden","Connect to your Opel");
         values.put("MYOPEL · ANMELDUNG & AKKUSTAND","MYOPEL · SIGN-IN & BATTERY LEVEL");
         values.put("Einstellungen und Hilfe","Settings and help");
+        values.put("Einstellungen, Updates und Hilfe","Settings, updates and help");
         values.put("Die App-Konfiguration konnte nicht geladen werden.","The app configuration could not be loaded.");
         values.put("Die offizielle Anmeldeseite öffnet sich im Handy-Browser. Danach kehrst du zu FahrzeugCockpit zurück. Dein Passwort wird nicht von FahrzeugCockpit gespeichert.","The official sign-in page opens in your phone's browser. You will then return to FahrzeugCockpit. FahrzeugCockpit does not store your password.");
         values.put("Land deines MyOpel-Kontos","Country of your MyOpel account");

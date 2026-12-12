@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
         TextView title = new TextView(this);
         title.setText("FahrzeugCockpit"); title.setTextColor(Color.WHITE); title.setTextSize(27); title.setTypeface(null, Typeface.BOLD);
         LinearLayout heading=new LinearLayout(this);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=new TextView(this);menu.setText("⋮");menu.setTextSize(26);menu.setTextColor(Color.WHITE);menu.setGravity(android.view.Gravity.CENTER);menu.setContentDescription(AppText.text("Einstellungen und Hilfe"));heading.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setOnClickListener(v->accountMenu(menu));TouchFeedback.apply(menu);root.addView(heading);
+        heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=new TextView(this);menu.setText("⋮");menu.setTextSize(26);menu.setTextColor(Color.WHITE);menu.setGravity(android.view.Gravity.CENTER);menu.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));heading.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setOnClickListener(v->accountMenu(menu));TouchFeedback.apply(menu);root.addView(heading);
         TextView subtitle = new TextView(this);
         subtitle.setText(AppText.text("MYOPEL · ANMELDUNG & AKKUSTAND")); subtitle.setTextColor(ACCENT); subtitle.setTextSize(11); subtitle.setPadding(0, dp(6), 0, dp(14));
         root.addView(subtitle);
@@ -346,8 +346,8 @@ public final class MainActivity extends Activity {
     }
     private void accountMenu(View anchor) {
         PopupMenu menu=new PopupMenu(this,anchor);
-        menu.getMenu().add(0,9,0,AppText.text("Einstellungen"));menu.getMenu().add(0,10,1,AppText.text("Hilfe"));
-        menu.setOnMenuItemClickListener(item->{if(item.getItemId()==9)showBackgroundSettings();else if(item.getItemId()==10)LoginHelp.show(this);return true;});
+        menu.getMenu().add(0,9,0,AppText.text("Einstellungen"));menu.getMenu().add(0,11,1,AppText.text("Nach Updates suchen"));menu.getMenu().add(0,10,2,AppText.text("Hilfe"));
+        menu.setOnMenuItemClickListener(item->{if(item.getItemId()==9)showBackgroundSettings();else if(item.getItemId()==11)accountAction(11);else if(item.getItemId()==10)LoginHelp.show(this);return true;});
         menu.show();
     }
     private void accountAction(int id){
@@ -533,7 +533,7 @@ public final class MainActivity extends Activity {
         long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText(AppText.text("Letzter Hintergrundabruf: ")+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("poll_status","")));form.addView(last);}
         Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
         TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Hintergrundprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
-        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);settingsAction(form,AppText.text("Nach Updates suchen"),11,actions);
+        settingsAction(form,AppText.text("Fehlerbericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
         AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
         java.util.function.Consumer<Runnable> saveSettings=afterSave->{
@@ -563,12 +563,7 @@ public final class MainActivity extends Activity {
             Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?AppText.text("Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben."):AppText.text("Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben."));if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);for(TextView action:actions)action.setEnabled(true);};
             if(requested&&!settings.enabled()&&!ChargingMonitor.notificationsAllowed(this)){activation.setText(AppText.text("Benachrichtigungsfreigabe wird benötigt …"));notificationAccess(save,denied);}else save.run();
         };
-        int[] actionIds={1,6,2,3,5,4,7,8,11};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{
-            Runnable navigate=()->{settingsDialog.dismiss();accountAction(id);};
-            int selectedMinutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
-            if(id==11&&(enabled.isChecked()!=settings.enabled()||selectedMinutes!=settings.minutes()))saveSettings.accept(navigate);
-            else navigate.run();
-        });}
+        int[] actionIds={1,6,2,3,5,4,7,8};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
         settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->saveSettings.accept(null)));
         language.setOnClickListener(v->{
             if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
