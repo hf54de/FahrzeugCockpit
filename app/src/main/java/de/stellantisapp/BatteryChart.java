@@ -13,11 +13,13 @@ final class BatteryChart extends View {
     private final List<BatteryHistory.Point> points;
     private final HistoryRange range;
     private int selected=-1;
-    private float downX,downY;
+    private long cursorTime;
+    private Path curvePath;
+    private final ChartGesture gesture;
     private boolean tracking;
     BatteryChart(Context context, LocalDate day, List<BatteryHistory.Point> points) {this(context,HistoryRange.day(day),points);}
     BatteryChart(Context context,HistoryRange range,List<BatteryHistory.Point> points){
-        super(context);this.range=range;this.points=points;
+        super(context);this.range=range;this.points=points;gesture=new ChartGesture(ViewConfiguration.get(context).getScaledTouchSlop());
         setContentDescription((AppText.english()?"Smoothed battery history for ":"Geglätteter Batterieverlauf für ")+range.label()+(AppText.english()?". Touch or drag to read stored date, time and charge level.":". Antippen oder waagerecht bewegen zeigt gespeicherten Zeitpunkt und Ladestand."));
         setClickable(true);
     }
@@ -31,18 +33,20 @@ final class BatteryChart extends View {
     private void select(float touchX){
         ZoneId zone=ZoneId.systemDefault();long start=range.start(zone),end=range.end(zone);
         double position=Math.max(0,Math.min(1,(touchX-left())/Math.max(1,right()-left())));
-        selected=BatteryCurve.nearest(points,start+(long)((end-start)*position));invalidate();
+        cursorTime=BatteryCurve.cursorTime(points,start,end,position);
+        selected=BatteryCurve.observationAt(points,cursorTime);invalidate();
     }
     @Override public boolean onTouchEvent(MotionEvent event){
         switch(event.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
                 if(points.isEmpty()||event.getX()<left()||event.getX()>right()||event.getY()<top()||event.getY()>bottom())return false;
-                downX=event.getX();downY=event.getY();tracking=true;select(downX);return true;
+                gesture.begin(event.getX(),event.getY());tracking=true;select(event.getX());
+                if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);return true;
             case MotionEvent.ACTION_MOVE:
                 if(!tracking)return false;
-                float dx=Math.abs(event.getX()-downX),dy=Math.abs(event.getY()-downY);int slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
-                if(dy>slop&&dy>dx){tracking=false;selected=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();return false;}
-                if(dx>slop&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+                if(!gesture.move(event.getX(),event.getY())){
+                    tracking=false;selected=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();return true;
+                }
                 select(event.getX());return true;
             case MotionEvent.ACTION_UP:
                 if(!tracking)return false;tracking=false;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);performClick();return true;
@@ -50,6 +54,26 @@ final class BatteryChart extends View {
                 tracking=false;selected=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();return true;
             default:return tracking;
         }
+    }
+    @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);curvePath=null;}
+    private Path roundedCurve(long start,long end,float radius){
+        java.util.List<BatteryCurve.Vertex> vertices=new java.util.ArrayList<>();BatteryHistory.Point previous=null;
+        for(BatteryHistory.Point point:points){
+            if(previous!=null){long transition=BatteryCurve.transitionStart(previous,point,end-start);if(transition>previous.time)BatteryCurve.vertex(vertices,x(transition,start,end),y(previous.level));}
+            BatteryCurve.vertex(vertices,x(point.time,start,end),y(point.level));previous=point;
+        }
+        Path line=new Path();if(vertices.isEmpty())return line;
+        BatteryCurve.Vertex first=vertices.get(0);line.moveTo(first.x,first.y);
+        for(int i=1;i<vertices.size()-1;i++){
+            BatteryCurve.Vertex a=vertices.get(i-1),corner=vertices.get(i),next=vertices.get(i+1);
+            float distance=BatteryCurve.cornerDistance(a,corner,next,radius);
+            double incoming=Math.hypot(corner.x-a.x,corner.y-a.y),outgoing=Math.hypot(next.x-corner.x,next.y-corner.y);
+            if(distance<=0||incoming==0||outgoing==0){line.lineTo(corner.x,corner.y);continue;}
+            float beforeX=corner.x+(float)((a.x-corner.x)*distance/incoming),beforeY=corner.y+(float)((a.y-corner.y)*distance/incoming);
+            float afterX=corner.x+(float)((next.x-corner.x)*distance/outgoing),afterY=corner.y+(float)((next.y-corner.y)*distance/outgoing);
+            line.lineTo(beforeX,beforeY);line.quadTo(corner.x,corner.y,afterX,afterY);
+        }
+        BatteryCurve.Vertex last=vertices.get(vertices.size()-1);line.lineTo(last.x,last.y);return line;
     }
     @Override public boolean performClick(){super.performClick();return true;}
     @Override protected void onDraw(Canvas canvas){
@@ -71,25 +95,14 @@ final class BatteryChart extends View {
         }
         p.setTextAlign(Paint.Align.LEFT);p.setColor(0xffeceef0);canvas.drawText("%",left,top-6*d,p);
         p.setColor(0xff43b44a);p.setStrokeWidth(1.5f*d);p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);
-        Path line=new Path();BatteryHistory.Point previous=null;
-        for(BatteryHistory.Point point:points){
-            float x=x(point.time,start,end),y=y(point.level);
-            if(previous==null)line.moveTo(x,y);
-            else{
-                long transition=BatteryCurve.transitionStart(previous,point,end-start);float from=x(transition,start,end),previousY=y(previous.level);
-                if(transition>previous.time)line.lineTo(from,previousY);
-                // Cubic controls stay within the two observations: no percentage overshoot.
-                float span=x-from;line.cubicTo(from+span/3,previousY,from+2*span/3,y,x,y);
-            }
-            previous=point;
-        }
-        int saved=canvas.save();canvas.clipRect(left,top,right,bottom);canvas.drawPath(line,p);canvas.restoreToCount(saved);p.setStyle(Paint.Style.FILL);
+        if(curvePath==null)curvePath=roundedCurve(start,end,4*d);
+        int saved=canvas.save();canvas.clipRect(left,top,right,bottom);canvas.drawPath(curvePath,p);canvas.restoreToCount(saved);p.setStyle(Paint.Style.FILL);
         p.setTextSize(11*d);p.setTextAlign(Paint.Align.CENTER);
         if(points.size()==1){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Linie ab zwei Messwerten"),(left+right)/2,(top+bottom)/2,p);}
         if(points.isEmpty()){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Keine Messwerte im Zeitraum"),(left+right)/2,(top+bottom)/2,p);}
         p.setColor(0xffeceef0);canvas.drawText(AppText.text("—  Batterieladestand"),getWidth()/2f,getHeight()-10*d,p);
         if(selected>=0&&selected<points.size()){
-            BatteryHistory.Point point=points.get(selected);float marker=x(point.time,start,end);
+            BatteryHistory.Point point=points.get(selected);float marker=x(cursorTime,start,end);
             p.setColor(0xff64b5f6);p.setStrokeWidth(d);p.setPathEffect(new DashPathEffect(new float[]{4*d,3*d},0));canvas.drawLine(marker,top,marker,bottom,p);p.setPathEffect(null);
             String first=BatteryCurve.dateLine(point,zone),second=BatteryCurve.levelLine(point);p.setTextAlign(Paint.Align.LEFT);p.setTextSize(11*d);
             float width=Math.min(right-left,Math.max(p.measureText(first),p.measureText(second))+16*d),height=43*d;

@@ -11,20 +11,35 @@ import static org.junit.Assert.*;
 
 public class BatteryCurveTest {
     @After public void german(){AppText.language("de");}
-    @Test public void curveNeverOvershootsAndPassesThroughObservedLevels(){
-        assertEquals(55,BatteryCurve.blend(55,90,0),0);assertEquals(90,BatteryCurve.blend(55,90,1),0);
-        double previous=55;for(int i=0;i<=100;i++){double value=BatteryCurve.blend(55,90,i/100.0);assertTrue(value>=previous&&value<=90);previous=value;}
-        for(int i=0;i<=100;i++){double value=BatteryCurve.blend(100,0,i/100.0);assertTrue(value>=0&&value<=100);}
+    @Test public void denseFlatSamplesDoNotHideCornerRounding(){
+        java.util.ArrayList<BatteryCurve.Vertex> vertices=new java.util.ArrayList<>();
+        for(int x=0;x<=100;x++)BatteryCurve.vertex(vertices,x,20);
+        BatteryCurve.vertex(vertices,100,80);
+        assertEquals(3,vertices.size());assertEquals(4,BatteryCurve.cornerDistance(vertices.get(0),vertices.get(1),vertices.get(2),4),0);
+    }
+    @Test public void shortSegmentsLimitRoundingAndReversalsRemainVisible(){
+        BatteryCurve.Vertex a=new BatteryCurve.Vertex(0,0),b=new BatteryCurve.Vertex(2,0),c=new BatteryCurve.Vertex(2,10);
+        assertEquals(1,BatteryCurve.cornerDistance(a,b,c,4),0);
+        java.util.ArrayList<BatteryCurve.Vertex> vertices=new java.util.ArrayList<>();
+        BatteryCurve.vertex(vertices,0,20);BatteryCurve.vertex(vertices,10,70);BatteryCurve.vertex(vertices,20,20);
+        assertEquals(3,vertices.size());assertEquals(70,vertices.get(1).y,0);
     }
     @Test public void longGapRemainsHorizontalUntilShortRoundedTransition(){
         BatteryHistory.Point previous=new BatteryHistory.Point(0,55),next=new BatteryHistory.Point(36000000,90,true);
         assertEquals(36000000-864000,BatteryCurve.transitionStart(previous,next,86400000));
         assertEquals(0,BatteryCurve.transitionStart(previous,new BatteryHistory.Point(900000,60),86400000));
     }
-    @Test public void touchChoosesStoredObservationRatherThanInventedInterpolatedValue(){
-        List<BatteryHistory.Point> points=Arrays.asList(new BatteryHistory.Point(100,55.8),new BatteryHistory.Point(200,90));
-        assertEquals(0,BatteryCurve.nearest(points,140));assertEquals(1,BatteryCurve.nearest(points,170));
-        assertEquals(0,BatteryCurve.nearest(points,0));assertEquals(1,BatteryCurve.nearest(points,999));assertEquals(-1,BatteryCurve.nearest(Collections.emptyList(),100));
+    @Test public void tooltipUsesLastActualObservationWhileCursorMovesContinuously(){
+        List<BatteryHistory.Point> points=Arrays.asList(new BatteryHistory.Point(0,56,false,-100),new BatteryHistory.Point(1000,55),new BatteryHistory.Point(2000,90));
+        assertEquals(0,BatteryCurve.observationAt(points,999));assertEquals(1,BatteryCurve.observationAt(points,1000));assertEquals(1,BatteryCurve.observationAt(points,1700));
+        assertEquals(1700,BatteryCurve.cursorTime(points,0,2000,.85));assertEquals(600,BatteryCurve.cursorTime(points,0,2000,.30));
+        assertEquals(2000,BatteryCurve.cursorTime(points,0,2000,2));assertEquals(0,BatteryCurve.cursorTime(points,0,2000,-1));
+        assertEquals(-1,BatteryCurve.observationAt(Collections.emptyList(),100));
+    }
+    @Test public void cursorDoesNotSnapToMidnightOrTenOClockWhenDraggedAcrossMorning(){
+        List<BatteryHistory.Point> points=Arrays.asList(new BatteryHistory.Point(0,56),new BatteryHistory.Point(36000000,55),new BatteryHistory.Point(43200000,90));
+        for(int hour=1;hour<10;hour++)assertEquals(hour*3600000L,BatteryCurve.cursorTime(points,0,86400000L,hour/24.0));
+        assertEquals(0,BatteryCurve.observationAt(points,9*3600000L));
     }
     @Test public void tooltipSwitchesSidesAndStaysInsideGraph(){
         assertTrue(BatteryCurve.tooltipLeft(20,0,300,120,8)>20);

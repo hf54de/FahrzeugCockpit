@@ -50,4 +50,10 @@ public class HistoryRangeTest {
         assertEquals(midnight,single.get(0).time);assertEquals(combined.get(0).level,single.get(0).level,0);
         for(int i=1;i<single.size();i++){assertEquals(combined.get(i).time,single.get(i).time);assertEquals(combined.get(i).level,single.get(i).level,0);}
     }
+    @Test public void singleDaySelectionKeepsEveryRecordedMinuteIncludingNight(){
+        long start=100000000L;HistorySampler sampler=new HistorySampler(start,start+86400000L,1800000);
+        for(int minute=0;minute<1440;minute++)sampler.add(new BatteryHistory.Point(start+minute*60000L,50+minute%40));
+        List<BatteryHistory.Point> points=sampler.finish();assertEquals(1440,points.size());
+        for(int minute=0;minute<1440;minute++){assertEquals(start+minute*60000L,points.get(minute).time);assertEquals(50+minute%40,points.get(minute).level,0);}
+    }
 }
