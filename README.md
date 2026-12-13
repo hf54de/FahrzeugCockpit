@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.31**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.32**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -92,7 +92,7 @@ Die durchgezogene, geglättete Linie verbindet vorhandene Messwerte. Längere Me
 
 **Batterieverlauf löschen** unter der Grafik löscht nach einer Sicherheitsabfrage den gesamten gespeicherten Verlauf des ausgewählten Fahrzeugs, unabhängig vom angezeigten Zeitraum. Neue Messungen werden anschließend wieder gespeichert.
 
-Das Drei-Punkte-Menü enthält **Einstellungen**, **Nach Updates suchen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Diagnosebericht und Lizenzhinweise. Manuelle Fernbefehle erscheinen im Betriebsprotokoll mit Sendeversuchen, empfangenen Zwischenmeldungen und Ergebnis. Die Liste bleibt auf 100 Ereignisse begrenzt. Der aktuelle Diagnosebericht ist auch ohne Absturz abrufbar: zuerst eine verständliche Zusammenfassung, darunter technische Details zu Abrufen, SOH, Live-Verbindung und Fernbefehlen. Es wird nur der letzte Diagnosestand je Fahrzeug ersetzt; fehlende Werte erzeugen keine neuen Fehlerereignisse. Bis zu zehn gespeicherte Fehlerereignisse bleiben separat abrufbar. Diagnoseberichte und Betriebsprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
+Das Drei-Punkte-Menü enthält **Einstellungen**, **Nach Updates suchen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Diagnosebericht und Lizenzhinweise. Manuelle Fernbefehle erscheinen im Betriebsprotokoll mit Sendeversuchen, empfangenen Zwischenmeldungen und Ergebnis. Die Liste bleibt auf 100 Ereignisse begrenzt. Im ⋮-Menü des Betriebsprotokolls stehen Teilen, Als Datei speichern und Protokoll löschen zur Verfügung. Beim Löschen wird nachgefragt; nur die Ereignisliste wird geleert, die aktuelle Zustandsübersicht bleibt sichtbar. Der aktuelle Diagnosebericht ist auch ohne Absturz abrufbar: zuerst eine verständliche Zusammenfassung, darunter technische Details zu Abrufen, SOH, Live-Verbindung und Fernbefehlen. Es wird nur der letzte Diagnosestand je Fahrzeug ersetzt; fehlende Werte erzeugen keine neuen Fehlerereignisse. Bis zu zehn gespeicherte Fehlerereignisse bleiben separat abrufbar. Diagnoseberichte und Betriebsprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
 
 ### Abhängigkeit von den Herstellerdiensten
 
@@ -118,7 +118,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.31**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.32**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -237,7 +237,7 @@ When reporting a problem, include:
 - Whether the app was open, backgrounded or the screen was off.
 - If useful, an exported report from **Settings → Diagnostic report** or **Settings → Operating log** (German: **Einstellungen → Diagnosebericht / Betriebsprotokoll**).
 
-Manual remote commands appear in the operating log with send attempts, received progress stages and the outcome. The log remains limited to 100 events. The current diagnostic report is available without a crash: a plain-language summary appears first, followed by technical details about fetches, SOH, the live connection and remote commands. Only the latest diagnostic state per vehicle is overwritten; missing fields do not create new error events. Reports can be shared or saved as text files in Downloads. Up to ten saved error events remain accessible separately. The operating log keeps up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
+Manual remote commands appear in the operating log with send attempts, received progress stages and the outcome. The log remains limited to 100 events. Its ⋮ menu offers Share, Save as file and Clear log. Clearing requires confirmation and only removes the event list; the current status overview remains visible. The current diagnostic report is available without a crash: a plain-language summary appears first, followed by technical details about fetches, SOH, the live connection and remote commands. Only the latest diagnostic state per vehicle is overwritten; missing fields do not create new error events. Reports can be shared or saved as text files in Downloads. Up to ten saved error events remain accessible separately. The operating log keeps up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
 
 Vehicle readings and history are stored on the phone. This project does not operate a separate login or telemetry server. Vehicle data and vehicle images are retrieved from the manufacturer; map tiles are loaded from OpenStreetMap.
 

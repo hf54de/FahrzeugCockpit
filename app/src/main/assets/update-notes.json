@@ -1,14 +1,14 @@
 {
-  "versionCode": 49,
-  "versionName": "0.4.31",
+  "versionCode": 50,
+  "versionName": "0.4.32",
   "notes": {
     "de": [
-      "Kurze fehlerhafte Einbrüche im Batterieverlauf werden zuverlässiger erkannt.",
-      "Die Updateprüfung zeigt eine kurze Änderungsübersicht."
+      "Das Betriebsprotokoll hat ein Menü zum Teilen, Speichern und Löschen.",
+      "Protokolleinträge lassen sich nach einer Sicherheitsabfrage löschen."
     ],
     "en": [
-      "Short erroneous dips in battery history are detected more reliably.",
-      "Update checks display a brief summary of changes."
+      "The operating log has a menu for sharing, saving and deleting.",
+      "Log entries can be cleared after confirmation."
     ]
   }
 }
