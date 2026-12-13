@@ -14,7 +14,7 @@ final class HistorySampler {
     HistorySampler(long start,long end,long gapMillis){this.start=start;this.bucketMillis=Math.max(1,(end-start)/1000);this.gapMillis=gapMillis;}
     void add(BatteryHistory.Point point){
         boolean gap=point.breakBefore||(previousTime!=Long.MIN_VALUE&&point.time-previousTime>gapMillis);previousTime=point.time;
-        point=new BatteryHistory.Point(point.time,point.level,gap);
+        point=new BatteryHistory.Point(point.time,point.level,gap,point.observedAt);
         long next=(point.time-start)/bucketMillis;
         if(first!=null&&(next!=bucket||gap))flush();
         if(first==null){first=min=max=point;bucket=next;}else{if(point.level<min.level)min=point;if(point.level>max.level)max=point;}
@@ -32,8 +32,11 @@ final class HistorySampler {
         // No earlier value means no backward extrapolation; empty ranges stay empty.
         if(result.isEmpty()||preceding==null||preceding.time>=start||result.get(0).time<=start)return result;
         List<BatteryHistory.Point> visible=new ArrayList<>(result.size()+1);
-        visible.add(new BatteryHistory.Point(start,preceding.level));
+        visible.add(new BatteryHistory.Point(start,preceding.level,false,preceding.observedAt));
         visible.addAll(result);
+        BatteryHistory.Point firstReading=result.get(0);
+        if(firstReading.time-preceding.observedAt>gapMillis)
+            visible.set(1,new BatteryHistory.Point(firstReading.time,firstReading.level,true,firstReading.observedAt));
         return visible;
     }
 }

@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.27**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.28**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -86,11 +86,11 @@ Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Ferns
 
 ### Batterieverlauf, Hilfe und Diagnoseberichte
 
-Die durchgezogene Stufenlinie verbindet vorhandene Messwerte: Der letzte erfasste Wert wird bis zum nächsten Messpunkt waagerecht weitergeführt. Diese Verbindung stellt keine zusätzlichen Messungen dar. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
+Die durchgezogene, geglättete Linie verbindet vorhandene Messwerte. Längere Messlücken werden überwiegend waagerecht überbrückt; die Linie stellt keine zusätzlichen Messungen dar. Antippen oder waagerechtes Bewegen zeigt Datum, Uhrzeit und Ladestand eines gespeicherten Werts. Das Infofeld wechselt je nach Position die Seite. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
 
 **Batterieverlauf löschen** unter der Grafik löscht nach einer Sicherheitsabfrage den gesamten gespeicherten Verlauf des ausgewählten Fahrzeugs, unabhängig vom angezeigten Zeitraum. Neue Messungen werden anschließend wieder gespeichert.
 
-Das Drei-Punkte-Menü enthält **Einstellungen**, **Nach Updates suchen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Diagnosebericht und Lizenzhinweise. Der aktuelle Diagnosebericht ist auch ohne Absturz abrufbar: zuerst eine verständliche Zusammenfassung, darunter technische Details zu Abrufen, SOH, Live-Verbindung und Fernbefehlen. Es wird nur der letzte Diagnosestand je Fahrzeug ersetzt; fehlende Werte erzeugen keine neuen Fehlerereignisse. Bis zu zehn gespeicherte Fehlerereignisse bleiben separat abrufbar. Diagnoseberichte und Betriebsprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
+Das Drei-Punkte-Menü enthält **Einstellungen**, **Nach Updates suchen** und **Hilfe**. Unter Einstellungen befinden sich unter anderem Fahrzeugauswahl, Fahrzeugname, Anmeldung, Fernsteuerung, Hintergrundaufzeichnung, Diagnosebericht und Lizenzhinweise. Manuelle Fernbefehle erscheinen im Betriebsprotokoll mit Sendeversuchen, empfangenen Zwischenmeldungen und Ergebnis. Die Liste bleibt auf 100 Ereignisse begrenzt. Der aktuelle Diagnosebericht ist auch ohne Absturz abrufbar: zuerst eine verständliche Zusammenfassung, darunter technische Details zu Abrufen, SOH, Live-Verbindung und Fernbefehlen. Es wird nur der letzte Diagnosestand je Fahrzeug ersetzt; fehlende Werte erzeugen keine neuen Fehlerereignisse. Bis zu zehn gespeicherte Fehlerereignisse bleiben separat abrufbar. Diagnoseberichte und Betriebsprotokolle können geteilt oder als Textdatei im Downloadverzeichnis gespeichert werden. Vor öffentlichem Teilen prüfen; keine Passwörter, PINs, SMS-Codes oder Tokens veröffentlichen.
 
 ### Abhängigkeit von den Herstellerdiensten
 
@@ -116,7 +116,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.27**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.28**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -158,7 +158,7 @@ While a manually requested remote command is pending, the right LED blinks green
 - Vehicle-side 80% charge-limit switch where supported.
 - Optional variable charge limit with an automatic stop command when fresh vehicle readings meet the selected limit.
 - Battery-history chart with day, custom date range, last week, month, quarter and year views. The last selected view is restored after restarting the app.
-- Continuous step-line chart: the last observed value is carried forward to the next recorded reading. Connecting lines are a display convention, not additional measurements.
+- Continuous smoothed chart with a touch cursor and a short date/time and charge-level tooltip that switches sides. Longer recording gaps remain mostly horizontal. Connecting lines are a display convention, not additional measurements.
 - Optional local background recording and visible minute monitoring while charging.
 - Last reported parking location on an OpenStreetMap view.
 - Cached last-known vehicle values, with timestamps.
@@ -235,7 +235,7 @@ When reporting a problem, include:
 - Whether the app was open, backgrounded or the screen was off.
 - If useful, an exported report from **Settings → Diagnostic report** or **Settings → Operating log** (German: **Einstellungen → Diagnosebericht / Betriebsprotokoll**).
 
-The current diagnostic report is available without a crash: a plain-language summary appears first, followed by technical details about fetches, SOH, the live connection and remote commands. Only the latest diagnostic state per vehicle is overwritten; missing fields do not create new error events. Reports can be shared or saved as text files in Downloads. Up to ten saved error events remain accessible separately. The operating log keeps up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
+Manual remote commands appear in the operating log with send attempts, received progress stages and the outcome. The log remains limited to 100 events. The current diagnostic report is available without a crash: a plain-language summary appears first, followed by technical details about fetches, SOH, the live connection and remote commands. Only the latest diagnostic state per vehicle is overwritten; missing fields do not create new error events. Reports can be shared or saved as text files in Downloads. Up to ten saved error events remain accessible separately. The operating log keeps up to 100 technical events. These reports are designed not to include credentials or vehicle identifiers; review any attachment before posting it publicly. Do not submit passwords, SMS codes, PINs, access tokens or account data in GitHub issues.
 
 Vehicle readings and history are stored on the phone. This project does not operate a separate login or telemetry server. Vehicle data and vehicle images are retrieved from the manufacturer; map tiles are loaded from OpenStreetMap.
 

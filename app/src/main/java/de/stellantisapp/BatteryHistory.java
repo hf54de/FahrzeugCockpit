@@ -12,9 +12,10 @@ import java.util.List;
 /** Observations start with this installation; no Home Assistant history is imported. */
 final class BatteryHistory extends SQLiteOpenHelper {
     static final class Point {
-        final long time; final double level; final boolean breakBefore;
+        final long time,observedAt; final double level; final boolean breakBefore;
         Point(long time,double level){this(time,level,false);}
-        Point(long time,double level,boolean breakBefore){this.time=time;this.level=level;this.breakBefore=breakBefore;}
+        Point(long time,double level,boolean breakBefore){this(time,level,breakBefore,time);}
+        Point(long time,double level,boolean breakBefore,long observedAt){this.time=time;this.level=level;this.breakBefore=breakBefore;this.observedAt=observedAt;}
     }
     private final Context appContext;
     BatteryHistory(Context context) { this(context, "battery_history.db"); }

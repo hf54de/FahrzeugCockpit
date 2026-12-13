@@ -652,6 +652,7 @@ public final class MainActivity extends Activity {
             else{Diagnostics.live(this,vehicle.id,"unusable");liveState=AppText.text("Verbunden; Fahrzeugmeldung konnte nicht als neuer Status übernommen werden.");dashboard.live(liveState);}
         }),status->runOnUiThread(()->{if(!isDestroyed()&&generation==liveGeneration&&dashboard!=null){liveState=status;dashboard.live(status);Diagnostics.live(this,vehicle.id,AppText.matches(status,"Verbunden; warte auf neue Fahrzeugmeldung.")?"waiting":AppText.matches(status,"Verbunden; Fahrzeugstatus empfangen.")?"received":AppText.matches(status,"Live-Verbindung wird aufgebaut.")?"connecting":"failed");}}));
     }
+    private ManualCommandLog manualCommandLog;
     private String liveDiagnosticVehicle="";
     private void stopLive(){if(!liveDiagnosticVehicle.isEmpty()){Diagnostics.live(this,liveDiagnosticVehicle,"paused");liveDiagnosticVehicle="";}liveGeneration++;if(liveConnection!=null){liveConnection.close();liveConnection=null;}liveState="";}
     private void confirmCommand(RemoteCommand command){
@@ -663,6 +664,8 @@ public final class MainActivity extends Activity {
                     if(!remoteReady){startRemoteSetup();return;}
                     try{command.parameters(state);}catch(Exception error){new AlertDialog.Builder(this).setTitle(AppText.text("Befehl nicht gesendet")).setMessage(safeMessage(error)).setPositiveButton("OK",null).show();return;}
                     Diagnostics.commandStart(this,vehicle.id,command);
+                    ManualCommandLog operationLog=new ManualCommandLog(command,text->BackgroundTrace.add(MainActivity.this,text));
+                    manualCommandLog=operationLog;operationLog.start();
                     commandInFlight=command.label();
                     updateCommandStatus(command.label()+AppText.text(": wird vorbereitet …"));
                     setBusy(true);
@@ -679,16 +682,16 @@ public final class MainActivity extends Activity {
                             return fresh;
                         }
                         public RemoteMqtt.Result send(VehicleSnapshot value,java.util.function.Consumer<String> progress) throws Exception {
-                            Diagnostics.commandSending(MainActivity.this,vehicle.id);
+                            Diagnostics.commandSending(MainActivity.this,vehicle.id);operationLog.sending();
                             try{
                                 JSONObject credentials=remoteAuthorization.credentials();
-                                RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,value,progress,()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
-                                Diagnostics.commandReply(MainActivity.this,vehicle.id,result);return result;
-                            }catch(Exception error){Diagnostics.commandError(MainActivity.this,vehicle.id);throw error;}
+                                RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,value,text->{operationLog.progress(text);progress.accept(text);},()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
+                                Diagnostics.commandReply(MainActivity.this,vehicle.id,result);operationLog.reply(result);return result;
+                            }catch(Exception error){Diagnostics.commandError(MainActivity.this,vehicle.id);operationLog.error();throw error;}
                         }
                     },status->runOnUiThread(()->{if(!isDestroyed())updateCommandStatus(status);}),result->runOnUiThread(()->{
                         if(isDestroyed())return;
-                        Diagnostics.commandFinished(this,vehicle.id,result.completed);
+                        Diagnostics.commandFinished(this,vehicle.id,result.completed);operationLog.finish(result.completed);manualCommandLog=null;
                         commandRunner=null;commandInFlight="";setBusy(false);updateCommandStatus(result.message);
                         if(result.completed&&command==RemoteCommand.CHARGE_START&&resumed&&new BackgroundSettings(this).enabled())ChargingMonitor.start(this);
                         if(result.completed)polling.postDelayed(()->{if(dashboard!=null&&!busy&&!isDestroyed())fetchBattery();},10000);
@@ -764,6 +767,6 @@ public final class MainActivity extends Activity {
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
-    @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}
+    @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(manualCommandLog!=null)manualCommandLog.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }
