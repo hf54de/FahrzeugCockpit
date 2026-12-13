@@ -21,6 +21,7 @@ final class DashboardView extends LinearLayout {
     interface Listener {
         void refresh(); void account(View anchor); void day(LocalDate date); void chooseDay(LocalDate date);
         default void chooseRange(HistoryRange range){chooseDay(range.from);}
+        default void showHistoryRange(HistoryRange range){day(range.from);}
         default void clearHistory(){}
         void openMap(double latitude,double longitude);
         default void command(RemoteCommand command){}
@@ -210,7 +211,13 @@ final class DashboardView extends LinearLayout {
         TextView clear=label(AppText.text("Batterieverlauf löschen"),14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
         LinearLayout navigation=row(body);navigation.setGravity(Gravity.CENTER_VERTICAL);
         TextView date=label(selectedRange.label()+" ▾",14,TEXT);date.setGravity(Gravity.CENTER);navigation.addView(date,new LayoutParams(0,dp(48),1));date.setMaxLines(2);date.setContentDescription(AppText.text("Zeitraum für den Batterieverlauf auswählen"));TouchFeedback.apply(date);date.setOnClickListener(v->listener.chooseRange(selectedRange));
-        TextView previous=label("‹",28,TEXT),next=label("›",28,TEXT);previous.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);navigation.addView(previous,new LayoutParams(dp(48),dp(48)));navigation.addView(next,new LayoutParams(dp(48),dp(48)));if(!selectedRange.singleDay()){previous.setVisibility(GONE);next.setVisibility(GONE);}previous.setContentDescription(AppText.text("Vorheriger Tag"));next.setContentDescription(AppText.text("Nächster Tag"));TouchFeedback.apply(previous);TouchFeedback.apply(next);previous.setOnClickListener(v->listener.day(selectedDay.minusDays(1)));next.setEnabled(selectedDay.isBefore(LocalDate.now()));next.setOnClickListener(v->listener.day(selectedDay.plusDays(1)));
+        TextView previous=label("‹",28,TEXT),next=label("›",28,TEXT);previous.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
+        navigation.addView(previous,new LayoutParams(dp(48),dp(48)));navigation.addView(next,new LayoutParams(dp(48),dp(48)));
+        previous.setContentDescription(AppText.english()?"Previous period":"Vorheriger Zeitraum");next.setContentDescription(AppText.english()?"Next period":"Nächster Zeitraum");
+        TouchFeedback.apply(previous);TouchFeedback.apply(next);
+        previous.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(-1)));
+        next.setEnabled(selectedRange.to.isBefore(LocalDate.now()));
+        next.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(1)));
         BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?AppText.text("Hintergrundaufzeichnung eingeschaltet. Abrufe können sich verzögern. Die Linie führt den letzten Wert bis zum nächsten Messpunkt fort."):AppText.text("Hintergrundaufzeichnung aus. Messwerte entstehen nur bei geöffneter App oder aktiver Ladeüberwachung."),11,MUTED);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
     }
     private TextView mapButton(String value){TextView button=label(value,24,0xff252d2c);button.setGravity(Gravity.CENTER);button.setLayoutParams(new LayoutParams(dp(34),dp(36)));TouchFeedback.apply(button);return button;}

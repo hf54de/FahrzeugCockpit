@@ -49,7 +49,7 @@ final class BatteryChart extends View {
                 }
                 select(event.getX());return true;
             case MotionEvent.ACTION_UP:
-                if(!tracking)return false;tracking=false;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);performClick();return true;
+                if(!tracking)return false;tracking=false;selected=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();performClick();return true;
             case MotionEvent.ACTION_CANCEL:
                 tracking=false;selected=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();return true;
             default:return tracking;

@@ -56,4 +56,16 @@ public class HistoryRangeTest {
         List<BatteryHistory.Point> points=sampler.finish();assertEquals(1440,points.size());
         for(int minute=0;minute<1440;minute++){assertEquals(start+minute*60000L,points.get(minute).time);assertEquals(50+minute%40,points.get(minute).level,0);}
     }
+    @Test public void customRangePagingPreservesLengthAndHasNoOverlap(){
+        HistoryRange range=new HistoryRange(LocalDate.of(2026,12,7),LocalDate.of(2026,12,13));
+        HistoryRange previous=range.shift(-1),next=range.shift(1);
+        assertEquals(LocalDate.of(2026,11,30),previous.from);assertEquals(LocalDate.of(2026,12,6),previous.to);
+        assertEquals(LocalDate.of(2026,12,14),next.from);assertEquals(LocalDate.of(2026,12,20),next.to);
+        assertEquals(range,previous.shift(1));
+    }
+    @Test public void twoDayRangesAndSingleDaysPageByTheirInclusiveLength(){
+        HistoryRange two=new HistoryRange(LocalDate.of(2026,12,11),LocalDate.of(2026,12,12));
+        assertEquals(new HistoryRange(LocalDate.of(2026,12,13),LocalDate.of(2026,12,14)),two.shift(1));
+        assertEquals(HistoryRange.day(LocalDate.of(2027,1,1)),HistoryRange.day(LocalDate.of(2026,12,31)).shift(1));
+    }
 }

@@ -38,14 +38,19 @@ final class BatteryHistory extends SQLiteOpenHelper {
         BackgroundSettings options=new BackgroundSettings(appContext);
         long gap=(options.enabled()?options.minutes()*2L:15L)*60000;
         HistorySampler sampler=new HistorySampler(start,end,gap);
-        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute>=? AND minute<? ORDER BY minute",new String[]{vehicle,Long.toString(start/60000),Long.toString(end/60000)})){
-            while(cursor.moveToNext())sampler.add(new Point(cursor.getLong(0),cursor.getDouble(1)));
+        // Neighboring observations make filtering consistent at midnight and range boundaries.
+        long contextStart=start-BatteryOutliers.CONTEXT,contextEnd=end+BatteryOutliers.CONTEXT;
+        List<Point> observations=new ArrayList<>();
+        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute<? ORDER BY minute DESC LIMIT 1",new String[]{vehicle,Long.toString(contextStart/60000)})){
+            if(cursor.moveToFirst())observations.add(new Point(cursor.getLong(0),cursor.getDouble(1)));
         }
-        // Read one earlier observation only to continue the display at the range boundary.
-        // Every actual observation inside the range remains part of the sampled curve.
+        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute>=? AND minute<? ORDER BY minute",new String[]{vehicle,Long.toString(contextStart/60000),Long.toString(contextEnd/60000)})){
+            while(cursor.moveToNext())observations.add(new Point(cursor.getLong(0),cursor.getDouble(1)));
+        }
         Point preceding=null;
-        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level FROM readings WHERE vehicle=? AND minute<? ORDER BY minute DESC LIMIT 1",new String[]{vehicle,Long.toString(start/60000)})){
-            if(cursor.moveToFirst())preceding=new Point(cursor.getLong(0),cursor.getDouble(1));
+        for(Point point:BatteryOutliers.filter(observations)){
+            if(point.time<start)preceding=point;
+            else if(point.time<end)sampler.add(point);
         }
         return sampler.finish(preceding);
     }

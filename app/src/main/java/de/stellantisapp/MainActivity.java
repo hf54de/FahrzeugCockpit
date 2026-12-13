@@ -301,6 +301,7 @@ public final class MainActivity extends Activity {
             @Override public void settings(){showBackgroundSettings();}
             @Override public void monitor(){notificationAccess(()->ChargingMonitor.start(MainActivity.this));}
             @Override public void day(LocalDate day) { loadHistory(day); }
+            @Override public void showHistoryRange(HistoryRange range){loadHistory(range);}
             @Override public void chooseRange(HistoryRange range){chooseHistoryRange();}
             @Override public void clearHistory(){confirmHistoryDelete();}
             @Override public void chooseDay(LocalDate day) {
