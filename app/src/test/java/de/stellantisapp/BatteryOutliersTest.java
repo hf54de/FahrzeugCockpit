@@ -24,8 +24,8 @@ public class BatteryOutliersTest {
         List<BatteryHistory.Point> raw=Arrays.asList(new BatteryHistory.Point(0,70),new BatteryHistory.Point(3600000,60),new BatteryHistory.Point(3660000,70),new BatteryHistory.Point(3720000,70));
         assertEquals(4,BatteryOutliers.filter(raw).size());
     }
-    @Test public void recoveryAfterThirtyMinutesIsTooLateToFilter(){
-        List<BatteryHistory.Point> raw=Arrays.asList(new BatteryHistory.Point(0,70),new BatteryHistory.Point(60000,60),new BatteryHistory.Point(2000000,70),new BatteryHistory.Point(2060000,70));
+    @Test public void recoveryAfterSixtyMinutesIsTooLateToFilter(){
+        List<BatteryHistory.Point> raw=Arrays.asList(new BatteryHistory.Point(0,70),new BatteryHistory.Point(60000,60),new BatteryHistory.Point(4000000,70),new BatteryHistory.Point(4060000,70));
         assertEquals(4,BatteryOutliers.filter(raw).size());
     }
     @Test public void normalFifteenMinuteBackgroundReadingsCanConfirmAnIsolatedServerError(){
@@ -38,4 +38,13 @@ public class BatteryOutliersTest {
         for(BatteryHistory.Point point:visible)if(point.time>=midnight)sampler.add(point);
         List<BatteryHistory.Point> day=sampler.finish(visible.get(0));assertEquals(3,day.size());for(BatteryHistory.Point point:day)assertEquals(70,point.level,0);
     }
+    @Test public void lowerRecoveryOnAnOtherwiseDecliningCurveStillConfirmsTheOutlier(){
+        List<BatteryHistory.Point> raw=points(73,62,71,70);List<BatteryHistory.Point> visible=BatteryOutliers.filter(raw);
+        assertEquals(3,visible.size());assertSame(raw.get(2),visible.get(1));assertEquals(62,raw.get(1).level,0);
+    }
+    @Test public void thirtyMinuteFetchIntervalsCanConfirmTheSameServerSpike(){
+        List<BatteryHistory.Point> raw=Arrays.asList(new BatteryHistory.Point(0,73),new BatteryHistory.Point(1800000,62),new BatteryHistory.Point(3600000,71),new BatteryHistory.Point(5400000,70));
+        assertEquals(3,BatteryOutliers.filter(raw).size());
+    }
+    @Test public void incompleteRecoveryDoesNotHideARealLowerLevel(){assertEquals(4,BatteryOutliers.filter(points(73,62,66,65)).size());}
 }

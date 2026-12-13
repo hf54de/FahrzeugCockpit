@@ -32,6 +32,21 @@ if (Test-Path -LiteralPath $metadataPath) {
     if ([string]$existing.versionName -ne $name -or [long]$existing.versionCode -ne $code -or [string]$existing.sha256 -ne $hash -or [string]$existing.apkUrl -ne $url) { throw 'Die vorhandene APK und Versionsdatei passen nicht zum Projekt. Bitte zuerst eine APK bauen.' }
 }
 $value = [ordered]@{ versionCode = $code; versionName = $name; apkUrl = $url; sha256 = $hash }
-$json = ($value | ConvertTo-Json) + "`n"
+$notesPath = Join-Path $projectPath 'app/src/main/assets/update-notes.json'
+if (Test-Path -LiteralPath $notesPath) {
+    $release = Get-Content -LiteralPath $notesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ([long]$release.versionCode -ne $code -or [string]$release.versionName -ne $name) { throw 'Aenderungsinfo passt nicht zur Projektversion. Bitte update-notes.json aktualisieren.' }
+    $notes = [ordered]@{}
+    foreach ($language in @('de','en')) {
+        $lines = @($release.notes.$language)
+        if ($lines.Count -lt 1 -or $lines.Count -gt 5) { throw 'Aenderungsinfo muss ein bis fuenf kurze Punkte je Sprache enthalten.' }
+        foreach ($line in $lines) {
+            if ($line -isnot [string] -or [string]::IsNullOrWhiteSpace($line) -or $line.Length -gt 300 -or $line -match '[\x00-\x1f\x7f]') { throw 'Aenderungsinfo enthaelt einen ungueltigen Text.' }
+        }
+        $notes[$language] = $lines
+    }
+    $value['notes'] = $notes
+}
+$json = ($value | ConvertTo-Json -Depth 6) + "`n"
 [IO.File]::WriteAllText($manifest,$json,[Text.UTF8Encoding]::new($false))
 Write-Host ('APK und Versionsdatei bereit: FahrzeugCockpit ' + $name)

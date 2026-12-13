@@ -1,6 +1,16 @@
 {
-    "versionCode":  48,
-    "versionName":  "0.4.30",
+    "versionCode":  49,
+    "versionName":  "0.4.31",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "2d89cea00158f5d2359cf85a21dc2f5cfcaf77ad43f791250b45221e7a3588e4"
+    "sha256":  "99579b7329f057a86056d05f8700f9a771f856264da898ae52ebb24441848c28",
+    "notes":  {
+                  "de":  [
+                             "Kurze fehlerhafte Einbrüche im Batterieverlauf werden zuverlässiger erkannt.",
+                             "Die Updateprüfung zeigt eine kurze Änderungsübersicht."
+                         ],
+                  "en":  [
+                             "Short erroneous dips in battery history are detected more reliably.",
+                             "Update checks display a brief summary of changes."
+                         ]
+              }
 }

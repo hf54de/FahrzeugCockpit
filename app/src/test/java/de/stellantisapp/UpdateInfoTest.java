@@ -29,4 +29,25 @@ public class UpdateInfoTest {
     }
     @Test public void cancellationDoesNotReturnACompletedDownload()throws Exception {try{UpdateInfo.transfer(new ByteArrayInputStream(new byte[3]),new ByteArrayOutputStream(),3,()->false);fail();}catch(InterruptedIOException expected){}}
     @Test public void boundsManifestSize()throws Exception {try{UpdateInfo.parse(" ".repeat(16385));fail();}catch(IOException expected){}}
+    @Test public void legacyManifestsWithoutNotesStillWork()throws Exception{
+        UpdateInfo info=UpdateInfo.parse(manifest().toString());assertEquals("",info.notes(false));assertEquals("",info.notes(true));
+    }
+    @Test public void notesFollowSelectedLanguageAndPreserveGermanCharacters()throws Exception{
+        JSONObject notes=new JSONObject().put("de",new org.json.JSONArray().put("Kurven verbessert.").put("Änderungen anzeigen.")).put("en",new org.json.JSONArray().put("Improved charts."));
+        UpdateInfo info=UpdateInfo.parse(manifest().put("notes",notes).toString());
+        assertEquals("• Kurven verbessert.\n• Änderungen anzeigen.",info.notes(false));assertEquals("• Improved charts.",info.notes(true));
+    }
+    @Test public void notesFallBackToTheAvailableLanguage()throws Exception{
+        UpdateInfo info=UpdateInfo.parse(manifest().put("notes",new JSONObject().put("en",new org.json.JSONArray().put("Improved charts."))).toString());assertEquals("• Improved charts.",info.notes(false));
+    }
+    @Test public void malformedOptionalNotesDoNotBlockValidUpdates()throws Exception{
+        UpdateInfo info=UpdateInfo.parse(manifest().put("notes",new JSONObject().put("de",new org.json.JSONArray().put(99).put("x".repeat(301)).put("Valid note."))).toString());
+        assertEquals("• Valid note.",info.notes(false));
+        assertEquals("",UpdateInfo.parse(manifest().put("notes","wrong format").toString()).notes(false));
+    }
+    @Test public void notesAreBoundedAndCannotInjectAdditionalLines()throws Exception{
+        org.json.JSONArray lines=new org.json.JSONArray();for(int i=0;i<20;i++)lines.put("Line "+i+"\ncontinued");
+        String note=UpdateInfo.parse(manifest().put("notes",new JSONObject().put("de",lines)).toString()).notes(false);
+        assertEquals(5,note.split("\n").length);assertTrue(note.startsWith("• Line 0 continued"));assertFalse(note.contains("Line 5"));
+    }
 }

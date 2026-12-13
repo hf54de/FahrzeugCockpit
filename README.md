@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.30**. Die App unterstützt Deutsch und Englisch.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.31**. Die App unterstützt Deutsch und Englisch.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -26,6 +26,8 @@ Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quell
 Unter **⋮ → Nach Updates suchen** prüft die App auf Wunsch, ob auf GitHub eine neuere Version verfügbar ist. Es gibt keine automatische oder regelmäßige Updateprüfung. Bei einem Update werden nur die Versionsnummer und die Schaltfläche **Herunterladen und installieren** angezeigt; eine Änderungsbeschreibung ist nicht vorgesehen.
 
 Die APK wird heruntergeladen und auf Prüfsumme, App-Kennung, Version und passende Signatur geprüft. Falls erforderlich, führt die App zur Android-Freigabe für Installationen aus dieser Quelle. Anschließend bestätigst du die Installation im Android-Dialog. Anmeldung und Daten bleiben bei einem passenden Update erhalten. Ältere App-Versionen ohne diesen Menüpunkt müssen zunächst einmal manuell aktualisiert werden.
+
+Kurze Änderungsinfos werden beim Fund einer neueren Version im Update-Dialog angezeigt, passend zur App-Sprache. Sie stammen aus `app/src/main/assets/update-notes.json` und werden automatisch zusammen mit den Versionsdaten übertragen.
 
 Die kleine Datei `APK/version.json` wird beim Build und beim Aufruf von **Repository-aktualisieren.bat** automatisch zur APK passend erzeugt. Die BAT überträgt beide Dateien im selben Commit; zusätzliche Eingaben oder ein GitHub Release sind nicht erforderlich. Die Versionsdatei enthält keine Konten- oder Fahrzeugdaten. Die Updateprüfung und der Download verbinden sich direkt mit GitHub.
 
@@ -86,7 +88,7 @@ Das variable Ladelimit benötigt Hintergrundaufzeichnung und eingerichtete Ferns
 
 ### Batterieverlauf, Hilfe und Diagnoseberichte
 
-Die durchgezogene, geglättete Linie verbindet vorhandene Messwerte. Längere Messlücken werden überwiegend waagerecht überbrückt; die Linie stellt keine zusätzlichen Messungen dar. Antippen oder waagerechtes Bewegen zeigt Datum, Uhrzeit und Ladestand eines gespeicherten Werts. Das Infofeld wechselt je nach Position die Seite und verschwindet beim Loslassen. Die Blätterpfeile verschieben auch Von–bis-Zeiträume um ihre gesamte Länge; der letzte angezeigte Zeitraum kann teilweise in die Zukunft reichen. Kurze Einbrüche um mindestens fünf Prozentpunkte innerhalb von höchstens 15 Minuten werden nur in der Grafik ausgeblendet, wenn der Stand binnen 30 Minuten zum vorherigen Niveau zurückkehrt und ein weiterer Messwert dies bestätigt. Originaldaten bleiben gespeichert; die Ladeüberwachung verwendet unveränderte Herstellerwerte. Die Markierung folgt dem Finger ohne Einrasten; kleine senkrechte Abweichungen unterbrechen eine begonnene horizontale Bewegung nicht. Das Infofeld nennt den tatsächlichen Messzeitpunkt des zuletzt gespeicherten Werts. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
+Die durchgezogene, geglättete Linie verbindet vorhandene Messwerte. Längere Messlücken werden überwiegend waagerecht überbrückt; die Linie stellt keine zusätzlichen Messungen dar. Antippen oder waagerechtes Bewegen zeigt Datum, Uhrzeit und Ladestand eines gespeicherten Werts. Das Infofeld wechselt je nach Position die Seite und verschwindet beim Loslassen. Die Blätterpfeile verschieben auch Von–bis-Zeiträume um ihre gesamte Länge; der letzte angezeigte Zeitraum kann teilweise in die Zukunft reichen. Kurze Einbrüche um mindestens fünf Prozentpunkte innerhalb von höchstens 30 Minuten werden nur in der Grafik ausgeblendet, wenn der Stand binnen 60 Minuten zum vorherigen Niveau zurückkehrt und ein weiterer Messwert dies bestätigt. Originaldaten bleiben gespeichert; die Ladeüberwachung verwendet unveränderte Herstellerwerte. Die Markierung folgt dem Finger ohne Einrasten; kleine senkrechte Abweichungen unterbrechen eine begonnene horizontale Bewegung nicht. Das Infofeld nennt den tatsächlichen Messzeitpunkt des zuletzt gespeicherten Werts. Es werden nur Daten angezeigt, die FahrzeugCockpit selbst erfasst hat; ein Verlauf aus Home Assistant wird nicht importiert.
 
 **Batterieverlauf löschen** unter der Grafik löscht nach einer Sicherheitsabfrage den gesamten gespeicherten Verlauf des ausgewählten Fahrzeugs, unabhängig vom angezeigten Zeitraum. Neue Messungen werden anschließend wieder gespeichert.
 
@@ -116,7 +118,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.30**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.31**. The user interface supports German and English. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -136,7 +138,7 @@ The screenshot was supplied by the project owner. Values are examples from a par
 
 ## In-app updates
 
-Open **⋮ → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version and a **Download and install** button, without release notes.
+Open **⋮ → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version and a **Download and install** button, with a short summary of changes in the selected app language.
 
 The downloaded APK is checked for its SHA-256 checksum, package ID, version and matching signing certificate. If necessary, the app opens Android settings to allow installation from this source. You must still confirm installation in the Android installer. Compatible updates retain your sign-in and local data. Older versions without this menu item need one manual update first.
 
@@ -158,7 +160,7 @@ While a manually requested remote command is pending, the right LED blinks green
 - Vehicle-side 80% charge-limit switch where supported.
 - Optional variable charge limit with an automatic stop command when fresh vehicle readings meet the selected limit.
 - Battery-history chart with day, custom date range, last week, month, quarter and year views. The last selected view is restored after restarting the app.
-- Continuous smoothed chart with a touch cursor and a short date/time and charge-level tooltip that switches sides. Longer recording gaps remain mostly horizontal. The tooltip disappears when you lift your finger. Navigation arrows also shift custom ranges by their full length; the last window can partly extend into the future. Short downward excursions of at least five percentage points within 15 minutes are hidden only in the chart after a return to the previous level within 30 minutes and a further confirming observation. Original readings remain stored and charge monitoring uses unmodified manufacturer values. The cursor follows your finger without snapping; vertical drift does not interrupt an established horizontal drag. The tooltip shows the actual measurement time of the last stored value. Connecting lines are a display convention, not additional measurements.
+- Continuous smoothed chart with a touch cursor and a short date/time and charge-level tooltip that switches sides. Longer recording gaps remain mostly horizontal. The tooltip disappears when you lift your finger. Navigation arrows also shift custom ranges by their full length; the last window can partly extend into the future. Short downward excursions of at least five percentage points within 30 minutes are hidden only in the chart after a return to the previous level within 60 minutes and a further confirming observation. Original readings remain stored and charge monitoring uses unmodified manufacturer values. The cursor follows your finger without snapping; vertical drift does not interrupt an established horizontal drag. The tooltip shows the actual measurement time of the last stored value. Connecting lines are a display convention, not additional measurements.
 - Optional local background recording and visible minute monitoring while charging.
 - Last reported parking location on an OpenStreetMap view.
 - Cached last-known vehicle values, with timestamps.

@@ -1,0 +1,14 @@
+{
+  "versionCode": 49,
+  "versionName": "0.4.31",
+  "notes": {
+    "de": [
+      "Kurze fehlerhafte Einbrüche im Batterieverlauf werden zuverlässiger erkannt.",
+      "Die Updateprüfung zeigt eine kurze Änderungsübersicht."
+    ],
+    "en": [
+      "Short erroneous dips in battery history are detected more reliably.",
+      "Update checks display a brief summary of changes."
+    ]
+  }
+}
