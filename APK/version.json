@@ -1,18 +1,14 @@
 {
-    "versionCode":  51,
-    "versionName":  "0.4.33",
+    "versionCode":  52,
+    "versionName":  "0.4.34",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "e6fbae9e7db702d9f9bfc06cf91aadd693ce998924e59d57bedc1ed674d6c181",
+    "sha256":  "4df09a64b3f38d84046c333776b877aaad67d24796cd3510d599677c1ae2b02b",
     "notes":  {
                   "de":  [
-                             "Standort-, Status- und Einstellungsanzeigen sind kompakter und verständlicher.",
-                             "Aktualisieren erfolgt durch Herunterziehen; das zusätzliche Symbol entfällt.",
-                             "Beim Datenabruf oder Fernbefehl blinkt die passende Status-LED während der Bearbeitung."
+                             "Standortzeit und Koordinaten werden unter der Karte zentriert angezeigt."
                          ],
                   "en":  [
-                             "Location, status and settings displays are more compact and easier to understand.",
-                             "Pull down to refresh; the additional refresh icon has been removed.",
-                             "The matching status LED flashes while fetching data or processing a remote command."
+                             "Location time and coordinates are centered below the map."
                          ]
               }
 }

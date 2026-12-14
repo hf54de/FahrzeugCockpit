@@ -1,16 +1,12 @@
 {
-  "versionCode": 51,
-  "versionName": "0.4.33",
+  "versionCode": 52,
+  "versionName": "0.4.34",
   "notes": {
     "de": [
-      "Standort-, Status- und Einstellungsanzeigen sind kompakter und verständlicher.",
-      "Aktualisieren erfolgt durch Herunterziehen; das zusätzliche Symbol entfällt.",
-      "Beim Datenabruf oder Fernbefehl blinkt die passende Status-LED während der Bearbeitung."
+      "Standortzeit und Koordinaten werden unter der Karte zentriert angezeigt."
     ],
     "en": [
-      "Location, status and settings displays are more compact and easier to understand.",
-      "Pull down to refresh; the additional refresh icon has been removed.",
-      "The matching status LED flashes while fetching data or processing a remote command."
+      "Location time and coordinates are centered below the map."
     ]
   }
 }
