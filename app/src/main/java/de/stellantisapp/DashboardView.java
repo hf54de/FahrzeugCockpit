@@ -31,14 +31,14 @@ final class DashboardView extends LinearLayout {
     private final boolean network;
     private final FrameLayout page;
     private final ProgressBar progress;
-    private final View refresh,account;
+    private final View account;
     private final TextView vehicleTitle;
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
     private TextView chargeHeading;
     private String vehicleName="";
     private final List<View> commands=new ArrayList<>();
-    private boolean remoteReady,working,remotePending;
+    private boolean remoteReady,working,remotePending,dataPending;
     private String commandStatus=AppText.text("Noch kein Befehl");
     private int scrollPosition;
     private ScrollView scroll;
@@ -64,10 +64,7 @@ final class DashboardView extends LinearLayout {
         indicators.addView(connectionLamp,new LayoutParams(0,dp(48),1));indicators.addView(remoteLamp,new LayoutParams(0,dp(48),1));
         bar.addView(indicators,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.START));
         connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
-        LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.END));
-        refresh=new DashboardIcon(context,"refresh",MUTED);refresh.setPadding(dp(12),dp(12),dp(12),dp(12));refresh.setContentDescription(AppText.text("Fahrzeugdaten aktualisieren"));
-        actions.addView(refresh,new LayoutParams(dp(48),dp(48)));refresh.setOnClickListener(v->listener.refresh());
-        TouchFeedback.apply(refresh);
+        LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(40),dp(48),Gravity.END));
         TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;
         actions.addView(more,new LayoutParams(dp(40),dp(48)));more.setOnClickListener(v->listener.account(v));addView(bar,new LayoutParams(-1,dp(48)));
         TouchFeedback.apply(more);
@@ -88,25 +85,22 @@ final class DashboardView extends LinearLayout {
     }
     private boolean connectionConfirmed(){return data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached")&&!Boolean.FALSE.equals(connected);}
     void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
-    private String connectionHint(){return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
+    private String connectionHint(){if(dataPending)return AppText.english()?"Vehicle data is being fetched; awaiting the result.":"Fahrzeugdaten werden abgerufen; Rückmeldung abwarten.";return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
     private String remoteHint(){if(remotePending)return AppText.text("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.");return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
-    private void updateLamps(){connectionLamp.state(connectionConfirmed(),connectionHint());remoteLamp.state(remoteReady||remotePending,remoteHint());remoteLamp.blink(remotePending);}
+    private void updateLamps(){connectionLamp.state(connectionConfirmed()||dataPending,connectionHint());connectionLamp.blink(working&&dataPending&&!remotePending);remoteLamp.state(remoteReady||remotePending,remoteHint());remoteLamp.blink(working&&remotePending);}
     private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
     void info(String value){info=value;updateInfo();}
     void live(String value){liveState=value;updateInfo();}
     private void updateInfo(){if(message!=null)message.setText(infoText());}
-    private String infoText(){String connection=!remoteReady?AppText.text("Fernsteuerung: noch nicht eingerichtet."):data==null||data.locks.isEmpty()?lockHintText():liveState.isEmpty()?"":AppText.text("Live-Status: ")+liveState;
-        String lock=data!=null&&!data.locks.isEmpty()?AppText.text("Zuletzt gemeldete Verriegelung: ")+locks(data.locks)+(data.lockStateAt>0?" · "+date(Instant.ofEpochMilli(data.lockStateAt).toString()):""):"";
-        String cached=data!=null&&data.receivedAt>0?AppText.text("Letzter gespeicherter Datenabruf: ")+date(Instant.ofEpochMilli(data.receivedAt).toString())+AppText.text("\nZuletzt gemeldete Werte; einzelne Angaben können älter sein.")+(data.raw.optBoolean("_appCached")?AppText.text(" Neue Daten werden abgerufen."):""):"";
-        return connection+(connection.isEmpty()||lock.isEmpty()?"":"\n")+lock+((connection.isEmpty()&&lock.isEmpty())||cached.isEmpty()?"":"\n")+cached+((connection.isEmpty()&&lock.isEmpty()&&cached.isEmpty())||info.isEmpty()?"":"\n")+info;
-    }
+    private String infoText(){return DashboardInfo.text(data,remoteReady,liveState,info);}
     private String lockHintText(){return AppText.text("Verriegelungsstatus: nicht verfügbar – ")+(remoteReady?(liveState.isEmpty()?AppText.text("Live-Status wird abgerufen."):liveState):AppText.text("Fernsteuerung für den Live-Status einrichten."));}
     void vehicleName(String value){vehicleName=value==null?"":value.trim();vehicleTitle.setText(vehicleName.isEmpty()?AppText.text("Mein Fahrzeug"):vehicleName);if(chargeHeading!=null)chargeHeading.setText(chargeHeadingText());}
     private String chargeHeadingText(){return AppText.text("Ladestand · ")+format(data==null?null:data.level,0," %");}
     private void rememberScroll(){if(scroll!=null&&scroll.isLaidOut())scrollPosition=scroll.getScrollY();}
     void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}updateLamps();}
     void remotePending(boolean value){remotePending=value;updateLamps();}
-    void busy(boolean value){working=value;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);refresh.setEnabled(!value);account.setEnabled(!value);if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
+    void busy(boolean value){busy(value,false);}
+    void busy(boolean value,boolean fetchingData){working=value;dataPending=value&&fetchingData;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);account.setEnabled(!value);updateLamps();if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
     private void render() {
         updateLamps();
         page.removeAllViews();imageView=null;imageFallback=null;chargeHeading=null;commands.clear();
@@ -117,7 +111,7 @@ final class DashboardView extends LinearLayout {
         });((RefreshScrollView)scroll).refreshing(working);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         LinearLayout body=column();body.setPadding(dp(8),dp(8),dp(8),dp(18));scroll.addView(body);page.addView(scroll);
         overview(body);location(body);status(body);history(body);
-        LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setPadding(dp(12),dp(12),dp(12),dp(12));information.addView(message);
+        LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setPadding(dp(12),dp(9),dp(12),dp(9));information.addView(message);
         ((RefreshScrollView)scroll).restorePosition(scrollPosition);
     }
     private void overview(LinearLayout body) {
@@ -187,8 +181,7 @@ final class DashboardView extends LinearLayout {
             TextView attribution=label("© OpenStreetMap contributors",10,0xff154a7d);attribution.setBackgroundColor(0xeef7f8f6);attribution.setPadding(dp(4),dp(3),dp(4),dp(3));
             attribution.setOnClickListener(v->open("https://www.openstreetmap.org/copyright"));
             frame.addView(attribution,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.END));card.addView(frame,new LayoutParams(-1,dp(310)));
-            TextView timestamp=label(AppText.text("Standortdaten: ")+date(data.positionAt),12,MUTED);timestamp.setPadding(dp(16),dp(14),dp(16),dp(6));card.addView(timestamp);
-            TextView coordinates=label(String.format(AppText.locale(),"%.5f · %.5f",data.latitude,data.longitude),12,MUTED);coordinates.setPadding(dp(16),0,dp(16),dp(12));card.addView(coordinates);
+            TextView timestamp=label(DashboardInfo.location(data.positionAt,data.latitude,data.longitude),11,MUTED);timestamp.setPadding(dp(12),dp(10),dp(12),dp(8));timestamp.setMaxLines(1);timestamp.setHorizontallyScrolling(false);timestamp.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);card.addView(timestamp,new LayoutParams(-1,-2));
             TextView external=label(AppText.text("In Karten-App öffnen ↗"),14,TEXT);external.setGravity(Gravity.CENTER);external.setPadding(0,dp(14),0,dp(16));card.addView(external);external.setOnClickListener(v->listener.openMap(data.latitude,data.longitude));
         }
         TextView hint=label(AppText.text("Die Karte zeigt den zuletzt vom Fahrzeughersteller gemeldeten Standort. Sie lädt Karten von OpenStreetMap."),12,MUTED);hint.setPadding(dp(12),dp(10),dp(12),dp(10));body.addView(hint);
@@ -218,7 +211,7 @@ final class DashboardView extends LinearLayout {
         previous.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(-1)));
         next.setEnabled(selectedRange.to.isBefore(LocalDate.now()));
         next.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(1)));
-        BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?AppText.text("Hintergrundaufzeichnung eingeschaltet. Abrufe können sich verzögern. Die Linie führt den letzten Wert bis zum nächsten Messpunkt fort."):AppText.text("Hintergrundaufzeichnung aus. Messwerte entstehen nur bei geöffneter App oder aktiver Ladeüberwachung."),11,MUTED);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
+        BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?(AppText.english()?"Background recording on · ":"Hintergrundaufzeichnung aktiv · ")+options.minutes()+" Min.":(AppText.english()?"Background recording off":"Hintergrundaufzeichnung aus"),11,MUTED);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
     }
     private TextView mapButton(String value){TextView button=label(value,24,0xff252d2c);button.setGravity(Gravity.CENTER);button.setLayoutParams(new LayoutParams(dp(34),dp(36)));TouchFeedback.apply(button);return button;}
     private void open(String uri){try{getContext().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(uri)));}catch(Exception ignored){}}

@@ -1,14 +1,16 @@
 {
-  "versionCode": 50,
-  "versionName": "0.4.32",
+  "versionCode": 51,
+  "versionName": "0.4.33",
   "notes": {
     "de": [
-      "Das Betriebsprotokoll hat ein Menü zum Teilen, Speichern und Löschen.",
-      "Protokolleinträge lassen sich nach einer Sicherheitsabfrage löschen."
+      "Standort-, Status- und Einstellungsanzeigen sind kompakter und verständlicher.",
+      "Aktualisieren erfolgt durch Herunterziehen; das zusätzliche Symbol entfällt.",
+      "Beim Datenabruf oder Fernbefehl blinkt die passende Status-LED während der Bearbeitung."
     ],
     "en": [
-      "The operating log has a menu for sharing, saving and deleting.",
-      "Log entries can be cleared after confirmation."
+      "Location, status and settings displays are more compact and easier to understand.",
+      "Pull down to refresh; the additional refresh icon has been removed.",
+      "The matching status LED flashes while fetching data or processing a remote command."
     ]
   }
 }

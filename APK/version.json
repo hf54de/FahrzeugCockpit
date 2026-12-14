@@ -1,16 +1,18 @@
 {
-    "versionCode":  50,
-    "versionName":  "0.4.32",
+    "versionCode":  51,
+    "versionName":  "0.4.33",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "977f175e5d5349f7741649b77939cd90b69026d4e0c0ac0b958629098fe7500f",
+    "sha256":  "e6fbae9e7db702d9f9bfc06cf91aadd693ce998924e59d57bedc1ed674d6c181",
     "notes":  {
                   "de":  [
-                             "Das Betriebsprotokoll hat ein Menü zum Teilen, Speichern und Löschen.",
-                             "Protokolleinträge lassen sich nach einer Sicherheitsabfrage löschen."
+                             "Standort-, Status- und Einstellungsanzeigen sind kompakter und verständlicher.",
+                             "Aktualisieren erfolgt durch Herunterziehen; das zusätzliche Symbol entfällt.",
+                             "Beim Datenabruf oder Fernbefehl blinkt die passende Status-LED während der Bearbeitung."
                          ],
                   "en":  [
-                             "The operating log has a menu for sharing, saving and deleting.",
-                             "Log entries can be cleared after confirmation."
+                             "Location, status and settings displays are more compact and easier to understand.",
+                             "Pull down to refresh; the additional refresh icon has been removed.",
+                             "The matching status LED flashes while fetching data or processing a remote command."
                          ]
               }
 }

@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
     private StellantisClient.Vehicle current;
     private PendingAuthorization pendingAuthorization;
     private String queuedBrowserCallback;
-    private boolean busy;
+    private boolean busy,dataFetchInFlight;
     private boolean queuedLoginNotice;
     private RemoteAuthorization remoteAuthorization;
     private boolean remoteReady,remoteChecked,remoteWizard,remoteSetupQueued;
@@ -61,7 +61,6 @@ public final class MainActivity extends Activity {
     private Runnable afterNotifications;
     private Runnable afterNotificationsDenied;
     private Runnable pendingPermissionOutcome;
-    private TextView backgroundPowerStatus;
     private AppUpdater updater;
     private DashboardView dashboard;
     private volatile VehicleSnapshot snapshot;
@@ -268,7 +267,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void loadVehicles() {
-        job(AppText.text("Fahrzeuge abrufen …"), () -> {
+        job(AppText.text("Fahrzeuge abrufen …"),true, () -> {
             List<StellantisClient.Vehicle> found = client.vehicles();
             return () -> {
                 String previous = current == null ? getSharedPreferences("dashboard", 0).getString("vehicle", "") : current.id;
@@ -335,7 +334,7 @@ public final class MainActivity extends Activity {
         dashboard.remote(remoteReady,lastCommand);
         dashboard.remotePending(!commandInFlight.isEmpty());
         dashboard.live(liveState);
-        dashboard.busy(busy);
+        dashboard.busy(busy,dataFetchInFlight);
     }
     private void restoreVehicleValues(){
         if(current==null||snapshot!=null)return;
@@ -445,7 +444,7 @@ public final class MainActivity extends Activity {
         HistoryRange resolvedRange=historySelection.resolve(LocalDate.now());
         if(!historyRange.equals(resolvedRange)){historyRange=resolvedRange;historyPoints=new ArrayList<>();bindDashboard();}
         StellantisClient.Vehicle selected = current;
-        job(AppText.text("Akkustand abrufen …"), () -> {
+        job(AppText.text("Akkustand abrufen …"),true, () -> {
             VehicleSnapshot fresh;
             try{fresh=Diagnostics.fetch(this,client,selected,"foreground");}catch(Exception error){
                 runOnUiThread(()->{if(!isDestroyed()&&dashboard!=null&&current!=null&&selected.id.equals(current.id))dashboard.connection(false);});
@@ -527,12 +526,10 @@ public final class MainActivity extends Activity {
         settingsAction(form,AppText.text("Bei MyOpel erneut anmelden"),3,actions);settingsAction(form,remoteReady?AppText.text("Fernsteuerung erneuern"):AppText.text("Fernsteuerung einrichten"),5,actions);settingsAction(form,AppText.text("Abmelden"),4,actions);
         Switch enabled=new Switch(this);enabled.setTextSize(16);enabled.setTextColor(Color.WHITE);enabled.setText(AppText.text("Hintergrundaufzeichnung"));enabled.setChecked(settings.enabled());form.addView(enabled);
         TextView activation=new TextView(this);activation.setTextColor(ACCENT);activation.setText(settings.enabled()?AppText.text("Hintergrundaufzeichnung aktiviert"):AppText.text("Hintergrundaufzeichnung ausgeschaltet"));activation.setPadding(0,dp(6),0,dp(8));form.addView(activation);
-        backgroundPowerStatus=new TextView(this);backgroundPowerStatus.setText(BackgroundPower.status(this));backgroundPowerStatus.setTextColor(MUTED);backgroundPowerStatus.setTextSize(12);backgroundPowerStatus.setPadding(0,dp(6),0,dp(6));form.addView(backgroundPowerStatus);
-        TextView energy=new TextView(this);energy.setText(AppText.text("Android-Energieeinstellungen →"));energy.setTextColor(ACCENT);energy.setTextSize(16);energy.setMinHeight(dp(48));energy.setGravity(android.view.Gravity.CENTER_VERTICAL);energy.setOnClickListener(v->BackgroundPower.show(this));TouchFeedback.apply(energy);form.addView(energy);
-        long lastAttempt=settings.prefs.getLong("last_job_attempt",0);if(lastAttempt>0){TextView diagnostic=new TextView(this);diagnostic.setText(AppText.text("Letzter Android-Hintergrundauftrag: ")+date(java.time.Instant.ofEpochMilli(lastAttempt).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("job_status","")));diagnostic.setTextColor(MUTED);diagnostic.setTextSize(12);form.addView(diagnostic);}
+        TextView energy=new TextView(this);energy.setText(AppText.english()?"Android energy settings":"Android-Energieeinstellungen");energy.setTextColor(ACCENT);energy.setTextSize(16);energy.setMinHeight(dp(48));energy.setGravity(android.view.Gravity.CENTER_VERTICAL);energy.setOnClickListener(v->BackgroundPower.show(this));TouchFeedback.apply(energy);form.addView(energy);
+        TextView energyHelp=new TextView(this);energyHelp.setText(AppText.english()?"Here you can configure background activity and battery optimization for FahrzeugCockpit. Your phone's power-saving features may delay background fetches.":"Hier kannst du Hintergrundaktivität und Akkuoptimierung für FahrzeugCockpit einstellen. Energiesparfunktionen deines Handys können Hintergrundabrufe verzögern.");energyHelp.setTextSize(12);energyHelp.setTextColor(MUTED);energyHelp.setPadding(0,0,0,dp(8));form.addView(energyHelp);
         TextView intervalLabel=new TextView(this);intervalLabel.setText(AppText.text("Normales Abrufintervall"));intervalLabel.setTextColor(MUTED);intervalLabel.setPadding(0,dp(10),0,dp(4));form.addView(intervalLabel);
-        long lastPoll=settings.prefs.getLong("last_poll",0);if(lastPoll>0){TextView last=new TextView(this);last.setText(AppText.text("Letzter Hintergrundabruf: ")+date(java.time.Instant.ofEpochMilli(lastPoll).toString())+"\n"+AppText.savedStatus(settings.prefs.getString("poll_status","")));form.addView(last);}
-        Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);form.addView(interval);
+        Spinner interval=new Spinner(this);interval.setAdapter(adapter(java.util.Arrays.asList(AppText.text("15 Minuten"),AppText.text("30 Minuten"),AppText.text("60 Minuten"))));interval.setSelection(settings.minutes()==60?2:settings.minutes()==30?1:0);interval.setMinimumHeight(dp(48));interval.setContentDescription(AppText.text("Normales Abrufintervall"));form.addView(interval,new LinearLayout.LayoutParams(-1,dp(48)));
         TextView backgroundLog=new TextView(this);backgroundLog.setText(AppText.text("Betriebsprotokoll"));backgroundLog.setTextColor(Color.WHITE);backgroundLog.setTextSize(16);backgroundLog.setMinHeight(dp(48));backgroundLog.setGravity(android.view.Gravity.CENTER_VERTICAL);TouchFeedback.apply(backgroundLog);backgroundLog.setOnClickListener(v->BackgroundTrace.show(this));form.addView(backgroundLog);
         settingsAction(form,AppText.text("Diagnosebericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
@@ -724,8 +721,10 @@ public final class MainActivity extends Activity {
         return result;
     }
     private interface Task { Runnable run() throws Exception; }
-    private void job(String label, Task task) {
+    private void job(String label, Task task) {job(label,false,task);}
+    private void job(String label,boolean fetchingData,Task task) {
         if (busy) return;
+        dataFetchInFlight=fetchingData;
         setBusy(true); info(label);
         IO.execute(() -> {
             try {
@@ -760,14 +759,14 @@ public final class MainActivity extends Activity {
         return AppText.text("Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.");
     }
     private void setBusy(boolean value) {
-        busy = value;
-        if (dashboard != null) dashboard.busy(value);
+        busy = value;if(!value)dataFetchInFlight=false;
+        if (dashboard != null) dashboard.busy(value,dataFetchInFlight);
         else progress.setVisibility(value ? View.VISIBLE : View.INVISIBLE);
         for (View view : controls) view.setEnabled(!value);
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();if(backgroundPowerStatus!=null)backgroundPowerStatus.setText(BackgroundPower.status(this));resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
     @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(manualCommandLog!=null)manualCommandLog.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

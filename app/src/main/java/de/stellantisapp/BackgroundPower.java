@@ -17,7 +17,7 @@ final class BackgroundPower {
         if(Build.VERSION.SDK_INT>=28&&activity!=null&&activity.isBackgroundRestricted())return AppText.text("Android beschränkt die Hintergrundaktivität.");
         PowerManager power=context.getSystemService(PowerManager.class);
         if(power!=null&&!power.isIgnoringBatteryOptimizations(context.getPackageName()))return AppText.text("Akkuoptimierung aktiv: Abrufe bei gesperrtem Handy können später erfolgen.");
-        return AppText.text("Von Android-Akkuoptimierung ausgenommen. Herstellerbeschränkungen und Abrufverzögerungen sind weiterhin möglich.");
+        return AppText.english()?"Android battery optimization is disabled for FahrzeugCockpit. Other power-saving features on your phone can still delay background fetches.":"Die Android-Akkuoptimierung ist für FahrzeugCockpit ausgeschaltet. Andere Energiesparfunktionen deines Handys können Hintergrundabrufe trotzdem verzögern.";
     }
     static void show(Activity activity){
         new AlertDialog.Builder(activity).setTitle(AppText.text("Hintergrund bei gesperrtem Handy"))
