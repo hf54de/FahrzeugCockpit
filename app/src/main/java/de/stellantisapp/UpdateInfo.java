@@ -10,7 +10,6 @@ import java.util.function.BooleanSupplier;
 final class UpdateInfo {
     static final String APK_URL="https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk";
     static final String MANIFEST_URL="https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/version.json";
-    static final long MAX_APK=64L*1024*1024;
     final long code;final String name,sha256;
     private final String germanNotes,englishNotes;
     UpdateInfo(long code,String name,String sha256){this(code,name,sha256,"","");}
@@ -37,6 +36,7 @@ final class UpdateInfo {
         return new UpdateInfo(code,name,hash.toLowerCase(Locale.ROOT),notes(json,"de"),notes(json,"en"));
     }
     boolean newerThan(long installed){return code>installed;}
+    String downloadUrl(){return APK_URL+"?sha="+sha256;}
     static String transfer(InputStream input,OutputStream output,long maximum,BooleanSupplier allowed)throws Exception {
         MessageDigest hash=MessageDigest.getInstance("SHA-256");byte[] buffer=new byte[16384];long total=0;int count;
         while((count=input.read(buffer))!=-1){

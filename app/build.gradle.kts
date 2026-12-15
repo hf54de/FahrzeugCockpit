@@ -6,8 +6,8 @@ android {
         applicationId = "de.stellantisapp"
         minSdk = 26
         targetSdk = 37
-        versionCode = 52
-        versionName = "0.4.34"
+        versionCode = 54
+        versionName = "0.4.36"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {

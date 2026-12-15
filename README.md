@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.33**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Beim Fahrzeugabruf blinkt die linke Status-LED, bei einem manuellen Fernbefehl die rechte – jeweils während der laufenden Bearbeitung.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.36**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Bei Fahrzeugabrufen und manuellen Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt. Die linke LED zeigt den Verbindungsstatus ohne Blinken an.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -23,9 +23,9 @@ Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quell
 
 ### Updates
 
-Unter **⋮ → Nach Updates suchen** prüft die App auf Wunsch, ob auf GitHub eine neuere Version verfügbar ist. Es gibt keine automatische oder regelmäßige Updateprüfung. Bei einem Update werden nur die Versionsnummer und die Schaltfläche **Herunterladen und installieren** angezeigt; eine Änderungsbeschreibung ist nicht vorgesehen.
+Unter **⋮ → Nach Updates suchen** prüft die App auf Wunsch, ob auf GitHub eine neuere Version verfügbar ist. Es gibt keine automatische oder regelmäßige Updateprüfung. Bei einem Update werden Versionsnummer, kurze Änderungshinweise und die Schaltfläche **Download im Browser** angezeigt.
 
-Die APK wird heruntergeladen und auf Prüfsumme, App-Kennung, Version und passende Signatur geprüft. Falls erforderlich, führt die App zur Android-Freigabe für Installationen aus dieser Quelle. Anschließend bestätigst du die Installation im Android-Dialog. Anmeldung und Daten bleiben bei einem passenden Update erhalten. Ältere App-Versionen ohne diesen Menüpunkt müssen zunächst einmal manuell aktualisiert werden.
+Der Download öffnet sich im Browser. Die APK anschließend unter **Downloads** öffnen und über die vorhandene App installieren, ohne vorher zu deinstallieren. Android kann dafür eine Installationsfreigabe für den Browser oder Dateimanager verlangen. FahrzeugCockpit benötigt diese Berechtigung nicht mehr und lädt oder installiert die APK nicht selbst. Die bisherige eigene Prüfsummen- und Paketprüfung des APK-Downloads entfällt; Android prüft bei der Aktualisierung die zur installierten App passende Signatur. Bei einem passenden Update bleiben Anmeldung und lokale Daten erhalten.
 
 Kurze Änderungsinfos werden beim Fund einer neueren Version im Update-Dialog angezeigt, passend zur App-Sprache. Sie stammen aus `app/src/main/assets/update-notes.json` und werden automatisch zusammen mit den Versionsdaten übertragen.
 
@@ -118,7 +118,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.33**. The user interface supports German and English. Pull down to refresh. The left status LED flashes during vehicle fetches; the right flashes while a manual remote command is being processed. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.36**. The user interface supports German and English. Pull down to refresh. The right status LED flashes with the activity indicator during vehicle fetches and manual remote commands. The left LED shows connection status without flashing. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -138,9 +138,9 @@ The screenshot was supplied by the project owner. Values are examples from a par
 
 ## In-app updates
 
-Open **⋮ → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version and a **Download and install** button, with a short summary of changes in the selected app language.
+Open **⋮ → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version, a short summary of changes in the selected app language, and a **Download in browser** button.
 
-The downloaded APK is checked for its SHA-256 checksum, package ID, version and matching signing certificate. If necessary, the app opens Android settings to allow installation from this source. You must still confirm installation in the Android installer. Compatible updates retain your sign-in and local data. Older versions without this menu item need one manual update first.
+The download opens in your browser. Open the APK from **Downloads** and install it over the existing app without uninstalling first. Android may request installation permission for the browser or file manager. FahrzeugCockpit no longer needs that permission and does not download or install APK files itself. Its previous APK checksum and package checks no longer apply to browser downloads; Android checks that an update's signing certificate matches the installed app. Compatible updates retain your sign-in and local data.
 
 The build and **Repository-aktualisieren.bat** automatically prepare `APK/version.json` together with the APK. The BAT uploads both in the same commit, with no extra input or separate GitHub Release. The version file contains no account or vehicle data. Update checks and downloads connect directly to GitHub.
 

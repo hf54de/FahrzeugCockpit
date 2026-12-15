@@ -766,7 +766,7 @@ public final class MainActivity extends Activity {
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);if(updater!=null)updater.resume();resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
+    @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
     @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(manualCommandLog!=null)manualCommandLog.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}
     @Override protected void onPause() {releaseInput();resumed=false;AppRuntime.visible=false;polling.removeCallbacks(refreshTick);try{stopLive();}finally{super.onPause();}}
 }

@@ -37,9 +37,10 @@ public class HeaderStatusTest {
                 assertNotNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());
                 assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());
                 view.remotePending(false);assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());assertTrue(remote.isSelected());
-                view.busy(false);view.busy(true,true);
-                assertNotNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());
-                view.busy(false);assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());
+                view.busy(false);view.connection(false);view.remote(false,"—");view.busy(true,true);
+                assertFalse(connection.isSelected());assertTrue(remote.isSelected());assertTrue(remote.getContentDescription().toString().contains("Fahrzeugdaten werden abgerufen"));
+                assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());assertNotNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());
+                view.busy(false);assertFalse(remote.isSelected());assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());view.connection(true);view.remote(true,"—");
                 view.busy(true,false);assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());view.busy(false);
             });instrumentation.waitForIdleSync();
             instrumentation.runOnMainSync(()->{

@@ -1,12 +1,14 @@
 {
-  "versionCode": 52,
-  "versionName": "0.4.34",
+  "versionCode": 54,
+  "versionName": "0.4.36",
   "notes": {
     "de": [
-      "Standortzeit und Koordinaten werden unter der Karte zentriert angezeigt."
+      "Bei Datenabrufen und Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt.",
+      "Die linke LED zeigt den Verbindungsstatus ohne Blinken an."
     ],
     "en": [
-      "Location time and coordinates are centered below the map."
+      "The right status LED flashes in sync with the activity indicator during data fetches and remote commands.",
+      "The left LED shows the connection status without flashing."
     ]
   }
 }

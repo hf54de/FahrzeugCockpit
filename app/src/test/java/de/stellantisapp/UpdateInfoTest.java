@@ -50,4 +50,10 @@ public class UpdateInfoTest {
         String note=UpdateInfo.parse(manifest().put("notes",new JSONObject().put("de",lines)).toString()).notes(false);
         assertEquals(5,note.split("\n").length);assertTrue(note.startsWith("• Line 0 continued"));assertFalse(note.contains("Line 5"));
     }
+    @Test public void browserDownloadUsesOnlyTheFixedApkAddress()throws Exception{
+        UpdateInfo info=UpdateInfo.parse(manifest().toString());
+        assertEquals(UpdateInfo.APK_URL+"?sha="+HASH,info.downloadUrl());
+        assertTrue(info.downloadUrl().startsWith("https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk?sha="));
+    }
+
 }

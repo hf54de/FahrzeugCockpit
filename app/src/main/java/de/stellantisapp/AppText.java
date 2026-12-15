@@ -518,6 +518,9 @@ final class AppText {
         values.put("Sprache / Language","Language / Sprache");
         values.put("Die Sprache konnte nicht gespeichert werden.","The language could not be saved.");
         values.put("Nach Updates suchen","Check for updates");
+        values.put("Download im Browser","Download in browser");
+        values.put("Der Download öffnet sich im Browser. Öffne anschließend die heruntergeladene APK und installiere sie über die vorhandene App, ohne vorher zu deinstallieren.","The download opens in your browser. Then open the downloaded APK and install it over the existing app without uninstalling first.");
+        values.put("Der Download konnte nicht im Browser geöffnet werden. Bitte später erneut versuchen.","The download could not be opened in your browser. Please try again later.");
         values.put("App-Update","App update");
         values.put("Suche nach Updates …","Checking for updates …");
         values.put("Noch keine Versionsinformation auf GitHub verfügbar. Bitte später erneut versuchen.","No version information is available on GitHub yet. Please try again later.");
@@ -525,16 +528,7 @@ final class AppText {
         values.put("Update verfügbar","Update available");
         values.put("Neue Version: ","New version: ");
         values.put("Installierte Version: ","Installed version: ");
-        values.put("Herunterladen und installieren","Download and install");
         values.put("Die Updateprüfung ist fehlgeschlagen. Bitte die Internetverbindung prüfen und später erneut versuchen.","The update check failed. Please check your internet connection and try again later.");
-        values.put("Update wird heruntergeladen …","Downloading update …");
-        values.put("Das Update konnte nicht heruntergeladen oder geprüft werden. Bitte erneut nach Updates suchen.","The update could not be downloaded or verified. Please check for updates again.");
-        values.put("Installation erlauben","Allow installation");
-        values.put("Android benötigt einmalig die Erlaubnis, Updates aus FahrzeugCockpit zu installieren. Aktiviere auf der nächsten Seite die Installation aus dieser Quelle und kehre anschließend zur App zurück. Jede Installation muss weiterhin bestätigt werden.","Android needs permission to install updates from FahrzeugCockpit. On the next screen, allow installation from this source, then return to the app. Each installation still requires your confirmation.");
-        values.put("Die Updateinstallation konnte nicht vorbereitet werden.","The update installation could not be prepared.");
-        values.put("Die Android-Installation konnte nicht geöffnet werden.","The Android installer could not be opened.");
-        values.put("Installation nicht freigegeben. Du kannst später erneut nach Updates suchen.","Installation was not allowed. You can check for updates again later.");
-        values.put("Update wird geprüft …","Verifying update …");
         values.put(". Keine weiteren Versuche; Minutenüberwachung beendet. Bitte manuell prüfen.",". No more attempts; minute monitoring ended. Please check manually.");
         values.put("Minutenüberwachung nach drei erfolglosen oder unbestätigten Ladestoppversuchen beendet. Hintergrundaufzeichnung bleibt aktiviert.","Minute monitoring ended after three failed or unconfirmed charge-stop attempts. Background recording remains enabled.");
         values.put("Automatischer Ladestopp nach drei Versuchen nicht bestätigt. Bitte prüfen und gegebenenfalls manuell stoppen. Die Minutenüberwachung wurde beendet.","Automatic charge stop not confirmed after three attempts. Please check and stop manually if necessary. Minute monitoring has been stopped.");
