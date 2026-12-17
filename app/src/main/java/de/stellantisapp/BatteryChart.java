@@ -10,6 +10,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 final class BatteryChart extends View {
+    static final int DETAIL_LIFT_DP=10;
     private final List<BatteryHistory.Point> points;
     private final HistoryRange range;
     private int selected=-1;
@@ -26,7 +27,7 @@ final class BatteryChart extends View {
     private float density(){return getResources().getDisplayMetrics().density;}
     private float left(){return 36*density();}
     private float right(){return getWidth()-14*density();}
-    private float top(){return 18*density();}
+    private float top(){return (18+DETAIL_LIFT_DP)*density();}
     private float bottom(){return getHeight()-55*density();}
     private float x(long time,long start,long end){return left()+(right()-left())*(float)((double)(time-start)/(end-start));}
     private float y(double level){return bottom()-(bottom()-top())*(float)(Math.max(0,Math.min(100,level))/100);}
@@ -106,7 +107,7 @@ final class BatteryChart extends View {
             p.setColor(0xff64b5f6);p.setStrokeWidth(d);p.setPathEffect(new DashPathEffect(new float[]{4*d,3*d},0));canvas.drawLine(marker,top,marker,bottom,p);p.setPathEffect(null);
             String timestamp=java.time.Instant.ofEpochMilli(point.time).atZone(zone).format(java.time.format.DateTimeFormatter.ofPattern(AppText.english()?"dd/MM/yy · HH:mm":"dd.MM.yy · HH:mm",AppText.locale()));
             String details=timestamp+" · "+BatteryCurve.levelLine(point);
-            // Reuse the original top margin; leave the axis unit clear on the left.
+            // This header overlaps only the title padding; plot coordinates stay unchanged.
             p.setTextAlign(Paint.Align.CENTER);p.setTextSize(11*d);
             float available=Math.max(1,getWidth()-2*(left+12*d)),textWidth=p.measureText(details);
             if(textWidth>available)p.setTextSize(p.getTextSize()*available/textWidth);

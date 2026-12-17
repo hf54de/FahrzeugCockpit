@@ -200,7 +200,9 @@ final class DashboardView extends LinearLayout {
         LinearLayout actions=row(body);tile(actions,"horn",AppText.text("Hupe hupen"),false,true);tile(actions,"light",AppText.text("Finder-Licht (Blinken)"),false,true);
     }
     private void history(LinearLayout body){
-        LinearLayout chart=card(body);title(chart,AppText.text("Batterieverlauf"));chart.addView(new BatteryChart(getContext(),selectedRange,history),new LayoutParams(-1,dp(222)));
+        LinearLayout chart=card(body);title(chart,AppText.text("Batterieverlauf"));
+        LayoutParams chartBounds=new LayoutParams(-1,dp(222+BatteryChart.DETAIL_LIFT_DP));chartBounds.topMargin=-dp(BatteryChart.DETAIL_LIFT_DP);
+        chart.addView(new BatteryChart(getContext(),selectedRange,history),chartBounds);
         TextView clear=label(AppText.text("Batterieverlauf löschen"),14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
         LinearLayout navigation=row(body);navigation.setGravity(Gravity.CENTER_VERTICAL);
         TextView date=label(selectedRange.label()+" ▾",14,TEXT);date.setGravity(Gravity.CENTER);navigation.addView(date,new LayoutParams(0,dp(48),1));date.setMaxLines(2);date.setContentDescription(AppText.text("Zeitraum für den Batterieverlauf auswählen"));TouchFeedback.apply(date);date.setOnClickListener(v->listener.chooseRange(selectedRange));
