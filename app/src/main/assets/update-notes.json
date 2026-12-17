@@ -1,14 +1,16 @@
 {
-  "versionCode": 59,
-  "versionName": "0.4.41",
+  "versionCode": 60,
+  "versionName": "0.4.42",
   "notes": {
     "de": [
-      "Das zuletzt ausgewählte Fahrzeug und gespeicherte Werte erscheinen auch bei einem vorübergehend fehlgeschlagenen Fahrzeuglistenabruf.",
-      "Fahrzeugdaten werden unabhängig von der Fahrzeugliste erneut abgerufen; gespeicherte Werte und Serverfehler bleiben erkennbar."
+      "Fernbefehle werden nach eindeutiger Ablehnung oder fehlgeschlagener Statusprüfung nicht erneut gesendet.",
+      "Bei wiederholten Serverfehlern werden Abrufe mit längeren Pausen versucht; die Hintergrundaufzeichnung bleibt eingeschaltet.",
+      "Das Betriebsprotokoll unterscheidet Datenabrufe, Sendeversuche und gesendete Befehle deutlicher."
     ],
     "en": [
-      "The last selected vehicle and saved values remain available when fetching the vehicle list temporarily fails.",
-      "Vehicle data can be refreshed independently of the vehicle list, with cached values and server errors clearly identified."
+      "Remote commands are not resent after an explicit rejection or a failed status check.",
+      "Repeated server errors trigger longer retry intervals while background recording stays enabled.",
+      "The operating log distinguishes data fetches, send attempts and transmitted commands more clearly."
     ]
   }
 }

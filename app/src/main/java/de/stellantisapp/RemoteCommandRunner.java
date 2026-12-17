@@ -34,7 +34,13 @@ final class RemoteCommandRunner {
     private void attempt(){
         if(!allowed())return;
         if(attempts>0){
-            try{VehicleSnapshot fresh=operations.readState(started);if(fresh!=null)state=fresh;}catch(Exception ignored){}
+            try{
+                VehicleSnapshot fresh=operations.readState(started);
+                if(!RemoteCommandState.reached(command,fresh,started,clock.getAsLong())&&!CommandRetryPolicy.usable(command,fresh,started,clock.getAsLong()))throw new java.io.IOException();
+                state=fresh;
+            }catch(Exception error){
+                finish(new RemoteMqtt.Result(false,command.label()+(AppText.english()?": status check failed; no further command sent. Check vehicle state.":": Statusprüfung fehlgeschlagen; kein weiterer Befehl gesendet. Bitte Fahrzeugstatus prüfen."),new JSONObject(),false));return;
+            }
             if(!allowed())return;
             if(RemoteCommandState.reached(command,state,started,clock.getAsLong())){
                 finish(new RemoteMqtt.Result(true,command.label()+AppText.text(": gewünschter Fahrzeugstatus bestätigt; keine Wiederholung nötig."),new JSONObject()));return;
@@ -47,10 +53,10 @@ final class RemoteCommandRunner {
         long nextAttemptAt=clock.getAsLong()+RETRY_DELAY;
         RemoteMqtt.Result result;
         try{result=operations.send(state,text->{if(allowed())progress.accept(prefix+text);});}
-        catch(Exception error){result=new RemoteMqtt.Result(false,AppText.text("Senden oder Bestätigung fehlgeschlagen"),new JSONObject());}
+        catch(Exception error){result=new RemoteMqtt.Result(false,AppText.text("Senden oder Bestätigung fehlgeschlagen")+(CommandRetryPolicy.retryable(error)?"":(AppText.english()?". No automatic retry.":". Keine automatische Wiederholung.")),new JSONObject(),CommandRetryPolicy.retryable(error));}
         if(!allowed())return;
         if(result.completed){finish(result);return;}
-        if(maximum==1){finish(result);return;}
+        if(maximum==1||!result.retryable){finish(result);return;}
         if(attempts>=maximum){attempt();return;}
         progress.accept(prefix+result.message+AppText.text(". Fahrzeugstatus wird vor einer Wiederholung geprüft."));
         delay.after(Math.max(0,nextAttemptAt-clock.getAsLong()),()->{if(allowed())io.execute(this::attempt);});

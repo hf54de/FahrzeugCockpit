@@ -12,7 +12,7 @@ final class AppRuntime {
     static StellantisClient client(Context context)throws Exception{
         try(java.io.InputStream input=context.getAssets().open("opel.json");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
             byte[] buffer=new byte[4096];int length;while((length=input.read(buffer))!=-1)out.write(buffer,0,length);
-            return new StellantisClient(new JSONObject(out.toString("UTF-8").replace("\uFEFF","")),new HttpsTransport(),new SecureSessionStore(context));
+            return new StellantisClient(new JSONObject(out.toString("UTF-8").replace("\uFEFF","")),new HttpsTransport(context),new SecureSessionStore(context));
         }
     }
     static RemoteAuthorization remote(Context context,StellantisClient client){return new RemoteAuthorization(client,new SecureSessionStore(context,"remote_session","stellantis_remote_v1"),new OtpHttpsExchange());}

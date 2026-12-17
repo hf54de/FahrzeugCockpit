@@ -1,16 +1,18 @@
 {
-    "versionCode":  59,
-    "versionName":  "0.4.41",
+    "versionCode":  60,
+    "versionName":  "0.4.42",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "0381454254a158edd2b1eacf7f9d1ad7e2c7a002f6900b727913f7b8052c2d03",
+    "sha256":  "3f19c65dc70974f17325091a1c709233ef67ba3ca12e547cee77d227621fd531",
     "notes":  {
                   "de":  [
-                             "Das zuletzt ausgewählte Fahrzeug und gespeicherte Werte erscheinen auch bei einem vorübergehend fehlgeschlagenen Fahrzeuglistenabruf.",
-                             "Fahrzeugdaten werden unabhängig von der Fahrzeugliste erneut abgerufen; gespeicherte Werte und Serverfehler bleiben erkennbar."
+                             "Fernbefehle werden nach eindeutiger Ablehnung oder fehlgeschlagener Statusprüfung nicht erneut gesendet.",
+                             "Bei wiederholten Serverfehlern werden Abrufe mit längeren Pausen versucht; die Hintergrundaufzeichnung bleibt eingeschaltet.",
+                             "Das Betriebsprotokoll unterscheidet Datenabrufe, Sendeversuche und gesendete Befehle deutlicher."
                          ],
                   "en":  [
-                             "The last selected vehicle and saved values remain available when fetching the vehicle list temporarily fails.",
-                             "Vehicle data can be refreshed independently of the vehicle list, with cached values and server errors clearly identified."
+                             "Remote commands are not resent after an explicit rejection or a failed status check.",
+                             "Repeated server errors trigger longer retry intervals while background recording stays enabled.",
+                             "The operating log distinguishes data fetches, send attempts and transmitted commands more clearly."
                          ]
               }
 }

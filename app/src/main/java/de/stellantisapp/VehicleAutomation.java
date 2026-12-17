@@ -36,20 +36,27 @@ final class VehicleAutomation {
             org.json.JSONObject credentials=remote.credentials();
             if(!permitted.getAsBoolean())return;
             if(!ChargeLimitPolicy.shouldStop(fresh,target,System.currentTimeMillis())){retry(context,settings,id,attempt,prefix,AppText.text("Ladewerte inzwischen zu alt; vor dem nächsten Versuch neu abrufen"),permitted);return;}
-            RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,RemoteCommand.CHARGE_STOP,fresh,text->{if(permitted.getAsBoolean())settings.status(id,prefix+text);},permitted);
+            RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,RemoteCommand.CHARGE_STOP,fresh,text->{if(permitted.getAsBoolean()){settings.status(id,prefix+text);if(text.contains(AppText.text(": gesendet – Bestätigung abwarten …")))BackgroundTrace.add(context,AppText.english()?"Automatic charge stop: command transmitted; awaiting confirmation.":"Automatischer Ladestopp: Befehl gesendet; Bestätigung ausstehend.");}},permitted);
             if(!permitted.getAsBoolean())return;
             if(result.completed){
                 settings.prefs.edit().putBoolean("attempt_done_"+id,true).apply();settings.status(id,prefix+AppText.text("bestätigt."));BackgroundTrace.add(context,AppText.text("Automatischer Ladestopp: Versuch ")+attempt+AppText.text(" bestätigt."));return;
             }
             failure=result.message;
+            if(!result.retryable){halt(context,settings,id,prefix+failure,permitted);return;}
             String code=result.response.optString("return_code",result.response.optString("process_code",""));
             BackgroundTrace.add(context,AppText.text("Automatischer Ladestopp: Versuch ")+attempt+AppText.text(" nicht bestätigt")+(code.matches("[A-Za-z0-9._-]{1,20}")?AppText.text("; Dienststatus ")+code:"")+".");
         }catch(Exception error){
             if(!permitted.getAsBoolean())return;
             failure=AppText.text("Senden oder Bestätigung fehlgeschlagen");
+            if(!CommandRetryPolicy.retryable(error)){halt(context,settings,id,prefix+failure,permitted);return;}
             BackgroundTrace.add(context,AppText.text("Automatischer Ladestopp: Versuch ")+attempt+AppText.text(" fehlgeschlagen (")+error.getClass().getSimpleName()+").");
         }
         retry(context,settings,id,attempt,prefix,failure,permitted);
+    }
+    private static void halt(Context context,BackgroundSettings settings,String id,String message,BooleanSupplier permitted){
+        if(!permitted.getAsBoolean())return;
+        String text=message+(AppText.english()?". No further attempts; minute monitoring stopped. Check charging manually.":". Keine weiteren Versuche; Minutenüberwachung beendet. Bitte Laden manuell prüfen.");
+        settings.pauseAfterFailedStop(id,text);ChargingMonitor.pauseAfterFailedStop(context,id);BackgroundTrace.add(context,text);ChargingMonitor.automationNotice(context,text);
     }
     private static void retry(Context context,BackgroundSettings settings,String id,int attempt,String prefix,String failure,BooleanSupplier permitted){
         if(!permitted.getAsBoolean())return;

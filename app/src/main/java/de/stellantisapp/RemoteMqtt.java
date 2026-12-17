@@ -13,8 +13,9 @@ import javax.net.ssl.*;
 /** MQTT 3.1.1, QoS 0 as used by Stellantis; finite command connection, no automatic resend. */
 final class RemoteMqtt {
     static final class Result {
-        final boolean completed;final String message;final JSONObject response;
-        Result(boolean completed,String message,JSONObject response){this.completed=completed;this.message=message;this.response=response;}
+        final boolean completed,retryable;final String message;final JSONObject response;
+        Result(boolean completed,String message,JSONObject response){this(completed,message,response,!CommandRetryPolicy.rejected(response));}
+        Result(boolean completed,String message,JSONObject response,boolean retryable){this.completed=completed;this.message=message;this.response=response;this.retryable=retryable;}
     }
     Result send(JSONObject credentials,StellantisClient.Vehicle vehicle,RemoteCommand command,VehicleSnapshot snapshot,Consumer<String> progress) throws Exception {
         return send(credentials,vehicle,command,snapshot,progress,()->true);
@@ -38,7 +39,7 @@ final class RemoteMqtt {
             ByteArrayOutputStream subscribe=new ByteArrayOutputStream();subscribe.write(0);subscribe.write(1);utf(subscribe,"psa/RemoteServices/to/cid/"+customer+"/#");subscribe.write(0);packet(output,0x82,subscribe.toByteArray());
             Frame sub=read(input);long subscribeDeadline=System.currentTimeMillis()+15000;
             while(sub!=null&&sub.type==3&&System.currentTimeMillis()<subscribeDeadline)sub=read(input);
-            if(sub==null||sub.type!=9||sub.payload.length<3||(sub.payload[2]&255)==128)throw new ConnectionException(AppText.text("Fernsteuerung: Der Rückkanal wurde nicht freigegeben."));
+            if(sub==null||sub.type!=9||sub.payload.length<3||(sub.payload[2]&255)==128)throw new ConnectionException(AppText.text("Fernsteuerung: Der Rückkanal wurde nicht freigegeben."),sub!=null&&sub.type==9&&sub.payload.length>=3&&(sub.payload[2]&255)==128);
             if(!allowed.getAsBoolean())throw new java.io.InterruptedIOException(AppText.text("Ladeüberwachung beendet."));
             ByteArrayOutputStream publish=new ByteArrayOutputStream();utf(publish,topic);publish.write(body.toString().getBytes(StandardCharsets.UTF_8));packet(output,0x30,publish.toByteArray());
             progress.accept(command.label()+AppText.text(": gesendet – Bestätigung abwarten …"));socket.setSoTimeout(1500);
@@ -64,18 +65,18 @@ final class RemoteMqtt {
         ByteArrayOutputStream connect=new ByteArrayOutputStream();utf(connect,"MQTT");connect.write(4);connect.write(0xc2);connect.write(0);connect.write(120);
         utf(connect,id);utf(connect,"IMA_OAUTH_ACCESS_TOKEN");utf(connect,token);return connect.toByteArray();
     }
-    static final class ConnectionException extends IOException {ConnectionException(String message){super(message);}}
+    static final class ConnectionException extends IOException {final boolean rejected;ConnectionException(String message){this(message,false);}ConnectionException(String message,boolean rejected){super(message);this.rejected=rejected;}}
     static void requireAccepted(Frame ack) throws ConnectionException {
         if(ack==null)throw new ConnectionException(AppText.text("Live-/Fernsteuerungsverbindung: keine Antwort auf die Anmeldung (Zeitüberschreitung)."));
         if(ack.type!=2||ack.flags!=0||ack.payload.length!=2)throw new ConnectionException(AppText.text("Live-/Fernsteuerungsverbindung: ungültige Anmeldeantwort."));
         int code=ack.payload[1]&255;
         switch(code){case 0:return;
-            case 1:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Protokollversion nicht unterstützt (MQTT 1)."));
-            case 2:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Gerätekennung nicht akzeptiert (MQTT 2)."));
-            case 3:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Dienst nicht verfügbar (MQTT 3)."));
-            case 4:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Verbindungs-Zugangsdaten nicht akzeptiert (MQTT 4)."));
-            case 5:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Zugriff nicht berechtigt (MQTT 5)."));
-            default:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsverbindung: unbekannte Anmeldeantwort."));
+            case 1:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Protokollversion nicht unterstützt (MQTT 1)."),true);
+            case 2:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Gerätekennung nicht akzeptiert (MQTT 2)."),true);
+            case 3:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Dienst nicht verfügbar (MQTT 3)."),true);
+            case 4:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Verbindungs-Zugangsdaten nicht akzeptiert (MQTT 4)."),true);
+            case 5:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsanmeldung abgelehnt: Zugriff nicht berechtigt (MQTT 5)."),true);
+            default:throw new ConnectionException(AppText.text("Live-/Fernsteuerungsverbindung: unbekannte Anmeldeantwort."),true);
         }
     }
     private static String failure(String code){

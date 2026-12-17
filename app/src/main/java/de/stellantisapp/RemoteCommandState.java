@@ -32,6 +32,23 @@ final class RemoteCommandState {
             default:return false;
         }
     }
+    static boolean observedAfter(RemoteCommand command,VehicleSnapshot state,long started,long now){
+        if(state==null||state.raw.optBoolean("_appCached"))return false;
+        if(command==RemoteCommand.LOCK||command==RemoteCommand.UNLOCK){
+            if(state.lockStateAt>=started&&state.lockStateAt<=now+300000)return true;
+            return dated(state.raw.optJSONObject("doorsState"),state.raw,started,now);
+        }
+        if(command==RemoteCommand.CLIMATE_START||command==RemoteCommand.CLIMATE_STOP){
+            JSONObject pre=state.raw.optJSONObject("preconditioning");if(pre==null)pre=state.raw.optJSONObject("preconditionning");
+            return dated(pre==null?null:pre.optJSONObject("airConditioning"),pre,started,now);
+        }
+        if(command==RemoteCommand.CHARGE_START||command==RemoteCommand.CHARGE_STOP||command==RemoteCommand.LIMIT80_ON||command==RemoteCommand.LIMIT80_OFF){
+            JSONArray energies=state.raw.optJSONArray("energies");
+            if(energies!=null)for(int i=0;i<energies.length();i++){JSONObject energy=energies.optJSONObject(i);if(energy!=null&&"Electric".equalsIgnoreCase(energy.optString("type")))return dated(energy,state.raw,started,now);}
+            return false;
+        }
+        return dated(state.raw,state.raw,started,now);
+    }
     private static boolean dated(JSONObject section,JSONObject fallback,long started,long now){
         if(section==null)return false;
         String at=section.optString("updatedAt",section.optString("createdAt",""));

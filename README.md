@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.41**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Bei Fahrzeugabrufen und manuellen Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt. Die linke LED zeigt den Verbindungsstatus ohne Blinken an.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.42**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Bei Fahrzeugabrufen und manuellen Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt. Die linke LED zeigt den Verbindungsstatus ohne Blinken an.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -23,6 +23,8 @@ Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quell
 
 Beim Start wird das zuletzt ausgewählte Fahrzeug mit gespeicherten Werten und deren Zeitstempel wiederhergestellt, bevor die Fahrzeugliste abgefragt wird. Bei vorübergehenden Listenfehlern (Netzwerk, HTTP 429 oder 5xx) wird der Status dieses bekannten Fahrzeugs weiterhin direkt abgerufen. Der Listenfehler bleibt als Hinweis sichtbar. Gespeicherte Werte bestätigen keine aktuelle Verbindung.
 
+Wiederholte Serverfehler führen zu gemeinsamen Abrufpausen von 5, 15, 30 und höchstens 60 Minuten. HTTP 429 bewirkt mindestens 15 Minuten Pause; längere `Retry-After`-Vorgaben werden beachtet. Ein erfolgreicher Abruf setzt die Fehlerzählung zurück. Die Hintergrundaufzeichnung bleibt dabei aktiviert. Das Betriebsprotokoll trennt Serveranfragen ohne Fahrzeugbefehl, vorbereitete Sendeversuche und tatsächlich gesendete Befehle.
+
 ### Updates
 
 Unter **⋮ → Nach Updates suchen** prüft die App auf Wunsch, ob auf GitHub eine neuere Version verfügbar ist. Es gibt keine automatische oder regelmäßige Updateprüfung. Bei einem Update werden Versionsnummer, kurze Änderungshinweise und die Schaltfläche **Download im Browser** angezeigt.
@@ -39,7 +41,7 @@ Bei einem App-Update kann eine bereits laufende Minutenüberwachung nach der kur
 
 Links neben dem zentrierten Fahrzeugnamen stehen zwei kleine LEDs ohne Beschriftung: links die Datenverbindung, rechts die eingerichtete Fernsteuerung. Grün bedeutet letzter Fahrzeugabruf erfolgreich beziehungsweise Fernsteuerungsfreigabe eingerichtet; Grau bedeutet nicht bestätigt, Abruf fehlgeschlagen oder noch nicht eingerichtet. Antippen einer LED zeigt eine kurze Erklärung. Gespeicherte Werte allein bestätigen keine aktuelle Datenverbindung. Eine grüne Fernsteuerungs-LED garantiert keine Befehlsausführung.
 
-Bei einem manuell gesendeten Fernbefehl blinkt die rechte LED grün bis zum Abschluss, auch während geplanter Wiederholungen. Fehlt die Bestätigung, sind höchstens drei Versuche mit etwa einer Minute Mindestabstand vorgesehen. Vor einer Wiederholung wird der Fahrzeugstatus geprüft; ein aktueller, bestätigter Zielzustand beendet die Wiederholungen. Hupe und Finder-Licht werden nicht automatisch wiederholt. Bleibt der Erfolg unbestätigt, erscheint eine Meldung zum Prüfen des Fahrzeugstatus. Beim vollständigen Beenden der App werden ausstehende Wiederholungen abgebrochen.
+Bei einem manuell gesendeten Fernbefehl blinkt die rechte LED grün bis zum Abschluss, auch während geplanter Wiederholungen. Fehlt die Bestätigung, sind höchstens drei Versuche mit etwa einer Minute Mindestabstand vorgesehen. Bei eindeutiger Ablehnung gibt es keine Wiederholung. Eine fehlgeschlagene oder nicht ausreichend aktuelle Statusprüfung beendet den Vorgang ebenfalls ohne erneutes Senden. Vor einer Wiederholung wird der Fahrzeugstatus geprüft; ein aktueller, bestätigter Zielzustand beendet die Wiederholungen. Hupe und Finder-Licht werden nicht automatisch wiederholt. Bleibt der Erfolg unbestätigt, erscheint eine Meldung zum Prüfen des Fahrzeugstatus. Beim vollständigen Beenden der App werden ausstehende Wiederholungen abgebrochen.
 
 ### Funktionen
 
@@ -120,7 +122,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.41**. The user interface supports German and English. Pull down to refresh. The right status LED flashes with the activity indicator during vehicle fetches and manual remote commands. The left LED shows connection status without flashing. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.42**. The user interface supports German and English. Pull down to refresh. The right status LED flashes with the activity indicator during vehicle fetches and manual remote commands. The left LED shows connection status without flashing. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -140,6 +142,8 @@ The screenshot was supplied by the project owner. Values are examples from a par
 
 On startup, the last selected vehicle, cached readings and their timestamps are restored before fetching the vehicle list. Transient catalog failures (network, HTTP 429 or 5xx) do not prevent direct status requests for that known vehicle. The catalog failure remains visible; cached readings do not confirm a live connection.
 
+Repeated server errors cause shared request pauses of 5, 15, 30 and at most 60 minutes. HTTP 429 pauses requests for at least 15 minutes; longer `Retry-After` values are honored. Successful requests reset the error counter without changing background-recording preferences. The operating log distinguishes server requests without vehicle commands, prepared send attempts and transmitted commands.
+
 ## In-app updates
 
 Open **⋮ → Check for updates** to check GitHub manually. There are no scheduled or automatic update checks. An available update shows its version, a short summary of changes in the selected app language, and a **Download in browser** button.
@@ -154,7 +158,7 @@ An already running minute-monitoring session can resume after the brief app-upda
 
 Two small unlabeled LEDs sit to the left of the centered vehicle name: data connection on the left, remote-control authorization on the right. Green means the latest vehicle-data request succeeded or remote control is set up; gray means unconfirmed, request failed, or not set up. Tap either LED for an explanation. Cached values alone do not confirm a current connection. A green remote-control LED does not guarantee command execution.
 
-While a manually requested remote command is pending, the right LED blinks green, including between retries. Missing confirmations allow up to three attempts at least about one minute apart. Vehicle status is checked before resending; a fresh observation confirming the target state ends the operation. Horn and finder lights are never automatically repeated. If success remains unconfirmed, a message asks you to check vehicle status. Fully closing the app cancels pending retries.
+While a manually requested remote command is pending, the right LED blinks green, including between retries. Missing confirmations allow up to three attempts at least about one minute apart. An explicit rejection prevents retries. A failed or insufficiently recent status check also ends the operation without resending. Vehicle status is checked before resending; a fresh observation confirming the target state ends the operation. Horn and finder lights are never automatically repeated. If success remains unconfirmed, a message asks you to check vehicle status. Fully closing the app cancels pending retries.
 
 ## Features
 

@@ -14,7 +14,7 @@ final class ManualCommandLog {
     ManualCommandLog(RemoteCommand command,Consumer<String> record){this.command=command;this.record=record;}
     private void event(String de,String en){if(!ended)record.accept((AppText.english()?"Manual remote command – ":"Manueller Fernbefehl – ")+command.label()+": "+(AppText.english()?en:de));}
     synchronized void start(){event("Vom Benutzer bestätigt; wird vorbereitet.","Confirmed by the user; preparing.");}
-    synchronized void sending(){attempts++;phases.clear();event("Sendeversuch "+attempts+" begonnen.","Send attempt "+attempts+" started.");}
+    synchronized void sending(){attempts++;phases.clear();event("Sendeversuch "+attempts+": Vorbereitung begonnen; noch kein Befehl gesendet.","Send attempt "+attempts+": preparation started; no command sent yet.");}
     synchronized void progress(String text){
         String phase="";
         if(text.contains(AppText.text(": gesendet – Bestätigung abwarten …")))phase="sent";
@@ -32,6 +32,7 @@ final class ManualCommandLog {
     synchronized void reply(RemoteMqtt.Result result){
         if(result.completed){confirmed=true;event("Befehlsausführung bestätigt.","Command execution confirmed.");}
         else{
+            if(!result.retryable){event("Keine automatische Wiederholung nach Ablehnung oder fehlgeschlagener Vorbereitung.","No automatic retry after rejection or failed preparation.");}
             String code=DiagnosticData.code(result.response);
             event("Versuch "+attempts+": nicht abschließend bestätigt."+(code.isEmpty()?"":" Dienstcode "+code+"."),"Attempt "+attempts+": not finally confirmed."+(code.isEmpty()?"":" Service code "+code+"."));
         }

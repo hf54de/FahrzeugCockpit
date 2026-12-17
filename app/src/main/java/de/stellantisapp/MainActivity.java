@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
             int length;
             while ((length = input.read(buffer)) != -1) bytes.write(buffer, 0, length);
             config = new JSONObject(bytes.toString("UTF-8").replace("\uFEFF", ""));
-            client = new StellantisClient(config, new HttpsTransport(), new SecureSessionStore(this));
+            client = new StellantisClient(config, new HttpsTransport(this), new SecureSessionStore(this));
             remoteAuthorization = new RemoteAuthorization(client,new SecureSessionStore(this,"remote_session","stellantis_remote_v1"),new OtpHttpsExchange());
             history = new BatteryHistory(getApplicationContext());
             BackgroundJobs.restore(this);

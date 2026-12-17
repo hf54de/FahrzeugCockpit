@@ -1,6 +1,7 @@
 package de.stellantisapp;
 
 import org.json.JSONObject;
+import android.content.Context;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URL;
@@ -8,12 +9,17 @@ import java.util.Map;
 import javax.net.ssl.HttpsURLConnection;
 
 final class HttpsTransport implements StellantisClient.Transport {
+    private final Context app;
+    private final RequestBackoff backoff;
+    HttpsTransport(Context context){app=context.getApplicationContext();backoff=new RequestBackoff(app);}
     @Override public JSONObject request(String method, String url, Map<String, String> headers) throws Exception {
         Object reply=value(method,url,headers,null);
         if(!(reply instanceof JSONObject))throw new Exception(AppText.text("Unerwartete Herstellerantwort."));
         return (JSONObject)reply;
     }
     @Override public Object value(String method,String url,Map<String,String> headers,JSONObject body) throws Exception {
+        backoff.check();
+        BackgroundTrace.add(app,AppText.english()?"Server request started: "+method+"; no vehicle command.":"Serveranfrage gestartet: "+method+"; kein Fahrzeugbefehl.");
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
         try {
             connection.setConnectTimeout(20000);
@@ -29,6 +35,8 @@ final class HttpsTransport implements StellantisClient.Transport {
                 try(java.io.OutputStream output=connection.getOutputStream()){output.write(bytes);}
             }
             int status = connection.getResponseCode();
+            backoff.response(status,connection.getHeaderField("Retry-After"));
+            BackgroundTrace.add(app,(AppText.english()?"Server response: HTTP ":"Serverantwort: HTTP ")+status+" ("+method+").");
             InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
             Object response;
             try {

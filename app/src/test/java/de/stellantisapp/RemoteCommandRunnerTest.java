@@ -11,10 +11,12 @@ import static org.junit.Assert.*;
 public class RemoteCommandRunnerTest {
     private static final long NOW=Instant.parse("2026-12-11T12:00:00Z").toEpochMilli();
     private static final class Fake implements RemoteCommandRunner.Operations {
-        int sends,reads;boolean completed,failSend,failRead,reachOnFinalRead;
-        VehicleSnapshot observation;
+
+        int sends,reads;boolean completed,failSend,failRead,reachOnFinalRead;String replyCode="";
+        VehicleSnapshot observation=emptyObservation();
+        private static VehicleSnapshot emptyObservation(){try{String at=Instant.ofEpochMilli(NOW).toString();return VehicleSnapshot.parse(new JSONObject().put("updatedAt",at).put("doorsState",new JSONObject().put("updatedAt",at)).put("preconditioning",new JSONObject().put("airConditioning",new JSONObject().put("updatedAt",at))).put("energies",new org.json.JSONArray().put(new JSONObject().put("type","Electric").put("updatedAt",at))),NOW);}catch(Exception error){throw new AssertionError(error);}}
         public VehicleSnapshot readState(long started)throws Exception{reads++;if(reachOnFinalRead&&reads==3)return lock("Locked",NOW,false);if(failRead)throw new java.io.IOException();return observation;}
-        public RemoteMqtt.Result send(VehicleSnapshot state,Consumer<String> progress)throws Exception{sends++;if(failSend)throw new java.io.IOException("synthetic");return new RemoteMqtt.Result(completed,"synthetic",new JSONObject());}
+        public RemoteMqtt.Result send(VehicleSnapshot state,Consumer<String> progress)throws Exception{sends++;if(failSend)throw new java.io.IOException("synthetic");JSONObject response=new JSONObject();if(!replyCode.isEmpty())response.put("return_code",replyCode);return new RemoteMqtt.Result(completed,"synthetic",response);}
     }
     private static final class Run {
         final Fake operations=new Fake();final List<Runnable> waits=new ArrayList<>();final List<String> statuses=new ArrayList<>();final List<RemoteMqtt.Result> results=new ArrayList<>();
@@ -25,8 +27,8 @@ public class RemoteCommandRunnerTest {
     @Test public void successfulAcknowledgementNeverRetries(){Run r=new Run(RemoteCommand.LOCK);r.operations.completed=true;r.runner.start();assertEquals(1,r.operations.sends);assertTrue(r.waits.isEmpty());assertTrue(r.results.get(0).completed);}
     @Test public void missingAcknowledgementStopsAfterExactlyThreeSends(){Run r=new Run(RemoteCommand.LOCK);r.runner.start();assertTrue(r.results.isEmpty());r.next();r.next();assertEquals(3,r.operations.sends);assertEquals(3,r.operations.reads);assertTrue(r.waits.isEmpty());assertEquals(1,r.results.size());assertFalse(r.results.get(0).completed);}
     @Test public void freshReachedStateAvoidsDuplicateSend()throws Exception{Run r=new Run(RemoteCommand.LOCK);r.runner.start();r.operations.observation=lock("Locked",NOW,false);r.next();assertEquals(1,r.operations.sends);assertTrue(r.results.get(0).completed);assertTrue(r.waits.isEmpty());}
-    @Test public void staleOrCachedStateCannotHideMissingConfirmation()throws Exception{for(VehicleSnapshot state:new VehicleSnapshot[]{lock("Locked",NOW-1,false),lock("Locked",NOW,true)}){Run r=new Run(RemoteCommand.LOCK);r.operations.observation=state;r.runner.start();r.next();r.next();assertEquals(3,r.operations.sends);assertFalse(r.results.get(0).completed);}}
-    @Test public void exceptionsAlsoRemainBounded(){Run r=new Run(RemoteCommand.CLIMATE_STOP);r.operations.failSend=true;r.operations.failRead=true;r.runner.start();r.next();r.next();assertEquals(3,r.operations.sends);assertFalse(r.results.get(0).completed);}
+    @Test public void staleOrCachedStatePreventsFurtherSending()throws Exception{for(VehicleSnapshot state:new VehicleSnapshot[]{lock("Locked",NOW-1,false),lock("Locked",NOW,true)}){Run r=new Run(RemoteCommand.LOCK);r.operations.observation=state;r.runner.start();r.next();assertEquals(1,r.operations.sends);assertFalse(r.results.get(0).completed);assertTrue(r.waits.isEmpty());}}
+    @Test public void failedStatusReadStopsWithoutAnotherSend(){Run r=new Run(RemoteCommand.CLIMATE_STOP);r.operations.failSend=true;r.operations.failRead=true;r.runner.start();r.next();assertEquals(1,r.operations.sends);assertFalse(r.results.get(0).completed);assertTrue(r.waits.isEmpty());}
     @Test public void hornAndLightsNeverRepeat(){for(RemoteCommand command:new RemoteCommand[]{RemoteCommand.HORN,RemoteCommand.LIGHTS}){Run r=new Run(command);r.runner.start();assertEquals(1,r.operations.sends);assertEquals(0,r.operations.reads);assertTrue(r.waits.isEmpty());assertEquals(1,r.results.size());}}
     @Test public void cancelledWaitCannotSendAgain(){Run r=new Run(RemoteCommand.UNLOCK);r.runner.start();r.runner.cancel();r.next();assertEquals(1,r.operations.sends);assertEquals(0,r.operations.reads);assertTrue(r.results.isEmpty());}
     @Test public void lastStateCheckCanResolveThirdUnconfirmedAttempt()throws Exception{
@@ -45,4 +47,7 @@ public class RemoteCommandRunnerTest {
             assertFalse(command.name(),RemoteCommandState.reached(command,value,NOW+1,NOW+1));
         }
     }
+    @Test public void explicitRejectionsNeverRetry(){for(String code:new String[]{"400","113"}){Run r=new Run(RemoteCommand.CLIMATE_START);r.operations.replyCode=code;r.runner.start();assertEquals(1,r.operations.sends);assertTrue(r.waits.isEmpty());assertFalse(r.results.get(0).retryable);}}
+    @Test public void absentStatusStopsWithoutAnotherSend(){Run r=new Run(RemoteCommand.LOCK);r.operations.observation=null;r.runner.start();r.next();assertEquals(1,r.operations.sends);assertTrue(r.waits.isEmpty());assertFalse(r.results.get(0).completed);}
+
 }
