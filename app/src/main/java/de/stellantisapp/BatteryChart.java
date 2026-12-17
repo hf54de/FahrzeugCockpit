@@ -28,7 +28,7 @@ final class BatteryChart extends View {
     private float left(){return 36*density();}
     private float right(){return getWidth()-14*density();}
     private float top(){return (18+DETAIL_LIFT_DP)*density();}
-    private float bottom(){return getHeight()-55*density();}
+    private float bottom(){return getHeight()-31*density();}
     private float x(long time,long start,long end){return left()+(right()-left())*(float)((double)(time-start)/(end-start));}
     private float y(double level){return bottom()-(bottom()-top())*(float)(Math.max(0,Math.min(100,level))/100);}
     private void select(float touchX){
@@ -101,7 +101,6 @@ final class BatteryChart extends View {
         p.setTextSize(11*d);p.setTextAlign(Paint.Align.CENTER);
         if(points.size()==1){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Linie ab zwei Messwerten"),(left+right)/2,(top+bottom)/2,p);}
         if(points.isEmpty()){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Keine Messwerte im Zeitraum"),(left+right)/2,(top+bottom)/2,p);}
-        p.setColor(0xffeceef0);canvas.drawText(AppText.text("—  Batterieladestand"),getWidth()/2f,getHeight()-10*d,p);
         if(selected>=0&&selected<points.size()){
             BatteryHistory.Point point=points.get(selected);float marker=x(cursorTime,start,end);
             p.setColor(0xff64b5f6);p.setStrokeWidth(d);p.setPathEffect(new DashPathEffect(new float[]{4*d,3*d},0));canvas.drawLine(marker,top,marker,bottom,p);p.setPathEffect(null);

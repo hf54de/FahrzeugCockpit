@@ -1,8 +1,8 @@
 {
-    "versionCode":  57,
-    "versionName":  "0.4.39",
+    "versionCode":  58,
+    "versionName":  "0.4.40",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "5d28b64adca6bb293a2fcc64099b5081489fd98fd02d974fca95968e2c9ad4e6",
+    "sha256":  "a62e1852da1beed7164b0b26db6a6b18b66a40ac8067d8b0612a4ba34105d46b",
     "notes":  {
                   "de":  [
                              "Datum, Uhrzeit und Ladestand erscheinen beim Berühren zentriert oberhalb der Batteriekurve.",
