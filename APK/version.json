@@ -1,16 +1,16 @@
 {
-    "versionCode":  54,
-    "versionName":  "0.4.36",
+    "versionCode":  55,
+    "versionName":  "0.4.37",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "c270f4f03242144e9096526af78d9f4e5a73ad2cd122bec82a945a01a0c152da",
+    "sha256":  "801e89790aea8f45a05683394f4d6303a0ced7d8919bbdb7bc6d49db930dee26",
     "notes":  {
                   "de":  [
-                             "Bei Datenabrufen und Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt.",
-                             "Die linke LED zeigt den Verbindungsstatus ohne Blinken an."
+                             "Datum, Uhrzeit und Ladestand erscheinen beim Berühren zentriert oberhalb der Batteriekurve.",
+                             "Beim Loslassen verschwinden die Angaben und die Markierung wieder; die Kurve bleibt frei sichtbar."
                          ],
                   "en":  [
-                             "The right status LED flashes in sync with the activity indicator during data fetches and remote commands.",
-                             "The left LED shows the connection status without flashing."
+                             "Touching the battery chart shows the date, time and charge level centered above the plot.",
+                             "Releasing your finger hides the details and marker; the curve remains unobstructed."
                          ]
               }
 }

@@ -10,6 +10,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 final class BatteryChart extends View {
+    static final int DETAIL_HEIGHT_DP=48;
     private final List<BatteryHistory.Point> points;
     private final HistoryRange range;
     private int selected=-1;
@@ -26,7 +27,7 @@ final class BatteryChart extends View {
     private float density(){return getResources().getDisplayMetrics().density;}
     private float left(){return 36*density();}
     private float right(){return getWidth()-14*density();}
-    private float top(){return 18*density();}
+    private float top(){return (18+DETAIL_HEIGHT_DP)*density();}
     private float bottom(){return getHeight()-55*density();}
     private float x(long time,long start,long end){return left()+(right()-left())*(float)((double)(time-start)/(end-start));}
     private float y(double level){return bottom()-(bottom()-top())*(float)(Math.max(0,Math.min(100,level))/100);}
@@ -104,13 +105,12 @@ final class BatteryChart extends View {
         if(selected>=0&&selected<points.size()){
             BatteryHistory.Point point=points.get(selected);float marker=x(cursorTime,start,end);
             p.setColor(0xff64b5f6);p.setStrokeWidth(d);p.setPathEffect(new DashPathEffect(new float[]{4*d,3*d},0));canvas.drawLine(marker,top,marker,bottom,p);p.setPathEffect(null);
-            String first=BatteryCurve.dateLine(point,zone),second=BatteryCurve.levelLine(point);p.setTextAlign(Paint.Align.LEFT);p.setTextSize(11*d);
-            float width=Math.min(right-left,Math.max(p.measureText(first),p.measureText(second))+16*d),height=43*d;
-            // Right of a left-hand marker, left of a right-hand marker; always inside plot.
-            float boxX=BatteryCurve.tooltipLeft(marker,left,right,width,8*d);float boxY=top+4*d;
-            p.setColor(0xf0282b2e);canvas.drawRoundRect(boxX,boxY,boxX+width,boxY+height,4*d,4*d,p);
-            int clip=canvas.save();canvas.clipRect(boxX+4*d,boxY,boxX+width-4*d,boxY+height);
-            p.setColor(0xffeceef0);canvas.drawText(first,boxX+8*d,boxY+16*d,p);canvas.drawText(second,boxX+8*d,boxY+33*d,p);canvas.restoreToCount(clip);
+            String first=BatteryCurve.dateLine(point,zone),second=BatteryCurve.levelLine(point);
+            // Fixed header outside the plot: no curve occlusion or layout movement on touch.
+            p.setTextAlign(Paint.Align.CENTER);p.setTextSize(11*d);
+            float available=Math.max(1,getWidth()-24*d),textWidth=Math.max(p.measureText(first),p.measureText(second));
+            if(textWidth>available)p.setTextSize(p.getTextSize()*available/textWidth);
+            p.setColor(0xffeceef0);canvas.drawText(first,getWidth()/2f,16*d,p);canvas.drawText(second,getWidth()/2f,33*d,p);
         }
     }
 }
