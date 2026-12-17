@@ -20,8 +20,8 @@ final class BackgroundSettings {
     int minutes(){int value=prefs.getInt("minutes",15);return value==30||value==60?value:15;}
     int limit(String id){return Math.max(1,Math.min(100,prefs.getInt("limit_"+id,90)));}
     boolean automatic(String id){return enabled()&&prefs.getBoolean("auto_"+id,false);}
-    void remember(StellantisClient.Vehicle vehicle){try{prefs.edit().putString("selected",new JSONObject().put("id",vehicle.id).put("vin",vehicle.vin).toString()).apply();}catch(Exception ignored){}}
-    StellantisClient.Vehicle selected(){try{JSONObject value=new JSONObject(prefs.getString("selected",""));return new StellantisClient.Vehicle(value.getString("id"),value.getString("vin"));}catch(Exception ignored){return null;}}
+    void remember(StellantisClient.Vehicle vehicle){try{prefs.edit().putString("selected",new JSONObject().put("id",vehicle.id).put("vin",vehicle.vin).put("picture",vehicle.pictureUrl).toString()).apply();}catch(Exception ignored){}}
+    StellantisClient.Vehicle selected(){try{JSONObject value=new JSONObject(prefs.getString("selected",""));String id=value.getString("id"),vin=value.getString("vin");if(id.isEmpty()||vin.isEmpty())return null;return new StellantisClient.Vehicle(id,vin,value.optString("picture",""));}catch(Exception ignored){return null;}}
     boolean selected(String id){StellantisClient.Vehicle value=selected();return value!=null&&value.id.equals(id);}
     void limit(String id,int value){if(limit(id)==Math.max(1,Math.min(100,value)))return;clearAttempts(prefs.edit().putInt("limit_"+id,Math.max(1,Math.min(100,value))),id).remove("auto_status_"+id).apply();}
     void automatic(String id,boolean value){clearAttempts(prefs.edit().putBoolean("auto_"+id,value),id).remove("auto_status_"+id).apply();}

@@ -1,16 +1,16 @@
 {
-    "versionCode":  58,
-    "versionName":  "0.4.40",
+    "versionCode":  59,
+    "versionName":  "0.4.41",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "a62e1852da1beed7164b0b26db6a6b18b66a40ac8067d8b0612a4ba34105d46b",
+    "sha256":  "0381454254a158edd2b1eacf7f9d1ad7e2c7a002f6900b727913f7b8052c2d03",
     "notes":  {
                   "de":  [
-                             "Datum, Uhrzeit und Ladestand erscheinen beim Berühren zentriert oberhalb der Batteriekurve.",
-                             "Beim Loslassen verschwinden die Angaben und die Markierung wieder; die Kurve bleibt frei sichtbar."
+                             "Das zuletzt ausgewählte Fahrzeug und gespeicherte Werte erscheinen auch bei einem vorübergehend fehlgeschlagenen Fahrzeuglistenabruf.",
+                             "Fahrzeugdaten werden unabhängig von der Fahrzeugliste erneut abgerufen; gespeicherte Werte und Serverfehler bleiben erkennbar."
                          ],
                   "en":  [
-                             "Touching the battery chart shows the date, time and charge level centered above the plot.",
-                             "Releasing your finger hides the details and marker; the curve remains unobstructed."
+                             "The last selected vehicle and saved values remain available when fetching the vehicle list temporarily fails.",
+                             "Vehicle data can be refreshed independently of the vehicle list, with cached values and server errors clearly identified."
                          ]
               }
 }

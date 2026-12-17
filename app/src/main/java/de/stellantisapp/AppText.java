@@ -518,6 +518,8 @@ final class AppText {
         values.put("Sprache / Language","Language / Sprache");
         values.put("Die Sprache konnte nicht gespeichert werden.","The language could not be saved.");
         values.put("Nach Updates suchen","Check for updates");
+        values.put("Fahrzeugliste nicht aktualisiert: ","Vehicle list not updated: ");
+        values.put("\nZuletzt ausgewähltes Fahrzeug wird verwendet; Fahrzeugdaten werden separat abgerufen.","\nUsing the last selected vehicle; vehicle data is fetched separately.");
         values.put("Download im Browser","Download in browser");
         values.put("Der Download öffnet sich im Browser. Öffne anschließend die heruntergeladene APK und installiere sie über die vorhandene App, ohne vorher zu deinstallieren.","The download opens in your browser. Then open the downloaded APK and install it over the existing app without uninstalling first.");
         values.put("Der Download konnte nicht im Browser geöffnet werden. Bitte später erneut versuchen.","The download could not be opened in your browser. Please try again later.");

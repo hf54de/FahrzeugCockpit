@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
     private final VehicleEvents vehicleEvents=new VehicleEvents();
     private RemoteEventConnection liveConnection;
     private String liveState="";
+    private String vehicleListWarning="";
     private long liveGeneration;
     private boolean resumed;
     private Runnable afterNotifications;
@@ -109,9 +110,17 @@ public final class MainActivity extends Activity {
             showLogin();
             job(AppText.text("Gespeicherte Anmeldung prüfen …"), () -> {
                 boolean saved = client.hasSession();
+                StellantisClient.Vehicle remembered=saved?new BackgroundSettings(this).selected():null;
+                List<BatteryHistory.Point> storedHistory=new ArrayList<>();
+                if(remembered!=null)try{storedHistory=history.range(remembered.id,historyRange);}catch(Exception ignored){}
+                List<BatteryHistory.Point> restoredHistory=storedHistory;
                 try{remoteReady = remoteAuthorization.enrolled();}catch(Exception ignored){remoteReady=false;}
                 return () -> {
-                    if (saved) { showDashboard(); loadVehicles(); }
+                    if (saved) {
+                        current=remembered;historyPoints=restoredHistory;
+                        if(current!=null){vehicles=Collections.singletonList(current);restoreVehicleValues();}
+                        showDashboard();loadPicture();loadVehicles();
+                    }
                     else info(AppText.text("Melde dich mit deinem MyOpel-Konto an."));
                 };
             });
@@ -186,7 +195,7 @@ public final class MainActivity extends Activity {
         return view;
     }
     private void showLogin() {
-        stopLive();vehicleEvents.clear();
+        stopLive();vehicleEvents.clear();vehicleListWarning="";
         remoteWizard=false;
         dashboard = null;
         snapshot = null;
@@ -267,11 +276,18 @@ public final class MainActivity extends Activity {
         });
     }
     private void loadVehicles() {
+        StellantisClient.Vehicle known=current;
         job(AppText.text("Fahrzeuge abrufen …"),true, () -> {
-            List<StellantisClient.Vehicle> found = client.vehicles();
+            VehicleListLoader.Result result=VehicleListLoader.load(client::vehicles,known);
+            List<StellantisClient.Vehicle> found=result.vehicles;
             return () -> {
                 String previous = current == null ? getSharedPreferences("dashboard", 0).getString("vehicle", "") : current.id;
                 vehicles = found;
+                vehicleListWarning=result.cached()?AppText.text("Fahrzeugliste nicht aktualisiert: ")+safeMessage(result.failure)+AppText.text("\nZuletzt ausgewähltes Fahrzeug wird verwendet; Fahrzeugdaten werden separat abgerufen."):"";
+                if(result.cached()){
+                    String code=result.failure instanceof StellantisClient.ApiException?"HTTP "+((StellantisClient.ApiException)result.failure).status:"network";
+                    BackgroundTrace.add(this,"Vehicle list: "+code+"; saved vehicle retained, direct status fetch follows.");
+                }
                 StellantisClient.Vehicle selected = null;
                 for (StellantisClient.Vehicle vehicle : found) if (vehicle.id.equals(previous)) selected = vehicle;
                 if (selected == null && !found.isEmpty()) selected = found.get(0);
@@ -280,10 +296,15 @@ public final class MainActivity extends Activity {
                     snapshot = null; vehiclePicture = null; historyPoints = new ArrayList<>(); pictureRequestedFor = "";
                 }
                 current = selected;
+                if(current!=null)getSharedPreferences("dashboard",0).edit().putString("vehicle",current.id).apply();
                 restoreVehicleValues();
                 showDashboard();
                 if (found.isEmpty()) info(AppText.text("Anmeldung erfolgreich. Im Konto wurden keine Fahrzeuge gefunden."));
-                else { fetchBattery(); loadPicture(); }
+                else {
+                    if(result.refreshAllowed())fetchBattery();
+                    else info(AppText.english()?"Request limit reached. Wait before refreshing again.":"Anfragelimit erreicht. Bitte vor einem erneuten Abruf warten.");
+                    loadPicture();
+                }
             };
         });
     }
@@ -764,7 +785,7 @@ public final class MainActivity extends Activity {
         else progress.setVisibility(value ? View.VISIBLE : View.INVISIBLE);
         for (View view : controls) view.setEnabled(!value);
     }
-    private void info(String value) { if (dashboard != null) dashboard.info(value); else if (message != null) message.setText(value); }
+    private void info(String value) { if (dashboard != null) dashboard.info(value+(vehicleListWarning.isEmpty()?"":"\n"+vehicleListWarning)); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onResume() {super.onResume();allowScreenCapture();BackgroundJobs.restore(this);ChargingMonitor.resumeSaved(this);resumed=true;AppRuntime.visible=true;if(pendingPermissionOutcome!=null){Runnable outcome=pendingPermissionOutcome;pendingPermissionOutcome=null;new Handler(Looper.getMainLooper()).post(outcome);}polling.removeCallbacks(refreshTick);polling.postDelayed(refreshTick,60000);if(dashboard!=null&&current!=null&&!busy)fetchBattery();}
     @Override protected void onDestroy(){if(commandRunner!=null){commandRunner.cancel();if(manualCommandLog!=null)manualCommandLog.cancel();if(current!=null)Diagnostics.commandInterrupted(this,current.id);}if(updater!=null)updater.close();super.onDestroy();}

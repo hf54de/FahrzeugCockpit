@@ -4,7 +4,7 @@
 
 **Eine inoffizielle Android-App für Opel-Fahrzeuge mit übersichtlichen Fahrzeugdaten, Fernsteuerung und optionalem Batterieverlauf. Ein privates, nicht kommerzielles Community-Projekt.**
 
-FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.40**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Bei Fahrzeugabrufen und manuellen Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt. Die linke LED zeigt den Verbindungsstatus ohne Blinken an.
+FahrzeugCockpit entstand aus dem Wunsch, die wichtigsten Fahrzeugdaten und Fernfunktionen übersichtlich und bequem in einer App zu bündeln – ergänzt um einen lokalen Batterieverlauf und eine individuell einstellbare Ladebegrenzung. Die App läuft unabhängig von Home Assistant. Die aktuelle Entwicklungsversion ist **0.4.41**. Die App unterstützt Deutsch und Englisch. Aktualisieren erfolgt durch Herunterziehen. Bei Fahrzeugabrufen und manuellen Fernbefehlen blinkt die rechte Status-LED synchron zum Lichteffekt. Die linke LED zeigt den Verbindungsstatus ohne Blinken an.
 
 Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 
@@ -20,6 +20,8 @@ Copyright © 2026 **hf54de**. Siehe [COPYRIGHT.md](COPYRIGHT.md).
 4. Bei einem Update über die vorhandene Version installieren, **nicht vorher deinstallieren**. Bei gleicher App-Kennung und Signatur bleiben Anmeldung, Einstellungen und gespeicherte Daten erhalten.
 
 Die fertige Test-App liegt im Ordner [APK](APK). Zum Installieren muss der Quellcode nicht selbst gebaut werden.
+
+Beim Start wird das zuletzt ausgewählte Fahrzeug mit gespeicherten Werten und deren Zeitstempel wiederhergestellt, bevor die Fahrzeugliste abgefragt wird. Bei vorübergehenden Listenfehlern (Netzwerk, HTTP 429 oder 5xx) wird der Status dieses bekannten Fahrzeugs weiterhin direkt abgerufen. Der Listenfehler bleibt als Hinweis sichtbar. Gespeicherte Werte bestätigen keine aktuelle Verbindung.
 
 ### Updates
 
@@ -118,7 +120,7 @@ Copyright © 2026 **hf54de**. See [COPYRIGHT.md](COPYRIGHT.md).
 
 **An unofficial Android app for Opel vehicles, featuring vehicle status, charging history and remote controls. A personal, non-commercial project.**
 
-FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.40**. The user interface supports German and English. Pull down to refresh. The right status LED flashes with the activity indicator during vehicle fetches and manual remote commands. The left LED shows connection status without flashing. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
+FahrzeugCockpit runs independently of Home Assistant. This repository contains the native Java Android application. The current development version is **0.4.41**. The user interface supports German and English. Pull down to refresh. The right status LED flashes with the activity indicator during vehicle fetches and manual remote commands. The left LED shows connection status without flashing. Choose **Einstellungen → Sprache / Language** (Settings → Language); the selection is saved.
 
 This is an experimental community test project. It is not affiliated with or endorsed by Opel or Stellantis. **Use of this test version is at your own responsibility and risk.**
 
@@ -135,6 +137,8 @@ The ready-to-install Android test app is stored directly in the [APK folder](APK
 </p>
 
 The screenshot was supplied by the project owner. Values are examples from a particular vehicle; availability varies by vehicle and connected-services subscription.
+
+On startup, the last selected vehicle, cached readings and their timestamps are restored before fetching the vehicle list. Transient catalog failures (network, HTTP 429 or 5xx) do not prevent direct status requests for that known vehicle. The catalog failure remains visible; cached readings do not confirm a live connection.
 
 ## In-app updates
 

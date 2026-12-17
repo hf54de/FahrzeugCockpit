@@ -55,4 +55,16 @@ public class BackgroundSettingsTest {
     @Test public void savingUnchangedEnabledSettingDoesNotRearmPausedMonitor(){Memory m=new Memory();m.settings().saveSelection(true,15);m.disk.put("monitor_paused",true);m.settings().saveSelection(true,30);assertTrue(m.settings().prefs.getBoolean("monitor_paused",false));}
     @Test public void explicitReactivationCanResumeMonitor(){Memory m=new Memory();m.settings().saveSelection(false,15);m.settings().saveSelection(true,15);assertFalse(m.settings().prefs.getBoolean("monitor_paused",true));}
     @Test public void failedDurableWritePreventsUpdatePreparation(){Memory m=new Memory();m.settings().saveSelection(true,30);m.writable=false;assertFalse(m.settings().persistForUpdate());assertTrue(m.settings().enabled());assertEquals(30,m.settings().minutes());}
+    @Test public void selectedVehicleSurvivesProcessRestartWithPicture(){
+        Memory m=new Memory();m.settings().remember(new StellantisClient.Vehicle("car","TESTVIN","https://example.invalid/image.png"));
+        StellantisClient.Vehicle restored=m.settings().selected();assertNotNull(restored);assertEquals("car",restored.id);assertEquals("TESTVIN",restored.vin);assertEquals("https://example.invalid/image.png",restored.pictureUrl);
+    }
+    @Test public void legacySelectionWithoutPictureStillRestores(){
+        Memory m=new Memory();m.disk.put("selected","{\"id\":\"car\",\"vin\":\"TESTVIN\"}");
+        assertEquals("car",m.settings().selected().id);assertEquals("",m.settings().selected().pictureUrl);
+    }
+    @Test public void incompleteSelectedVehicleDoesNotEnableFallback(){
+        Memory m=new Memory();m.disk.put("selected","{\"id\":\"\",\"vin\":\"TESTVIN\"}");assertNull(m.settings().selected());
+    }
+
 }
