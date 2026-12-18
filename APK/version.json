@@ -1,18 +1,18 @@
 {
-    "versionCode":  60,
-    "versionName":  "0.4.42",
+    "versionCode":  61,
+    "versionName":  "0.4.43",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "3f19c65dc70974f17325091a1c709233ef67ba3ca12e547cee77d227621fd531",
+    "sha256":  "41a5f879dd231fc1d7bed0d5c7121e52c682ecb9fc5d53388c827e9b447d1719",
     "notes":  {
                   "de":  [
-                             "Fernbefehle werden nach eindeutiger Ablehnung oder fehlgeschlagener Statusprüfung nicht erneut gesendet.",
-                             "Bei wiederholten Serverfehlern werden Abrufe mit längeren Pausen versucht; die Hintergrundaufzeichnung bleibt eingeschaltet.",
-                             "Das Betriebsprotokoll unterscheidet Datenabrufe, Sendeversuche und gesendete Befehle deutlicher."
+                             "Das kompaktere Betriebsprotokoll zeigt täglich gesendete Fahrzeugbefehle und bewahrt Befehlsereignisse sieben Tage auf.",
+                             "Ein Warnhinweis mit weiteren Informationen und roter Verbindungs-LED bleibt bis zum nächsten erfolgreichen Fahrzeugdatenabruf sichtbar.",
+                             "Doppelte SOH-Anzeigen wurden entfernt."
                          ],
                   "en":  [
-                             "Remote commands are not resent after an explicit rejection or a failed status check.",
-                             "Repeated server errors trigger longer retry intervals while background recording stays enabled.",
-                             "The operating log distinguishes data fetches, send attempts and transmitted commands more clearly."
+                             "The compact operating log shows daily transmitted vehicle commands and retains command events for seven days.",
+                             "A warning with further information and a red connection LED remains visible until vehicle data is successfully fetched again.",
+                             "Duplicate SOH displays have been removed."
                          ]
               }
 }

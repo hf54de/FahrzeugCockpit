@@ -127,7 +127,7 @@ public final class ChargingMonitor extends Service {
                     if(!stopped)BackgroundTrace.add(ChargingMonitor.this,state==null?AppText.text("Minutenabruf ohne neue Fahrzeugwerte beendet."):AppText.text("Minutenabruf: Fahrzeugwerte gespeichert."));
                     if(ChargeLimitPolicy.ended(state,System.currentTimeMillis()))timer.post(()->{if(!stopped)finishSession();});}
             }catch(Exception error){
-                BackgroundTrace.add(ChargingMonitor.this,AppText.text("Minutenabruf fehlgeschlagen (")+error.getClass().getSimpleName()+").");BackgroundSettings failed=new BackgroundSettings(ChargingMonitor.this);
+                BackgroundTrace.fetchFailed(ChargingMonitor.this,error);BackgroundSettings failed=new BackgroundSettings(ChargingMonitor.this);
                 if(error instanceof AuthenticationRequiredException){failed.prefs.edit().putString("poll_status",AuthenticationRequiredException.message()).apply();failed.status(vehicleId,AppText.text("Neue MyOpel-Anmeldung erforderlich. Automatischer Ladestopp bis dahin nicht möglich."));timer.post(()->{if(!stopped)finishSession();});}
                 else failed.prefs.edit().putString("poll_status",AppText.text("Minutenabruf fehlgeschlagen; nächster Versuch folgt.")).apply();
             }

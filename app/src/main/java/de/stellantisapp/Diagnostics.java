@@ -25,6 +25,7 @@ final class Diagnostics {
                 if(error instanceof StellantisClient.ApiException){StellantisClient.ApiException api=(StellantisClient.ApiException)error;state.put("http",api.status).put("auth_error",api.rejectedGrant||api.status==401);category=api.rejectedGrant||api.status==401?"authentication":"http";}
                 state.put("failure",category);
             });
+            BackgroundTrace.fetchFailed(context,error);
             throw error;
         }
         // Diagnostic failures must never turn a successful vehicle request into a failure.
@@ -32,6 +33,7 @@ final class Diagnostics {
             DiagnosticData.replaceBattery(state,sample);
             state.put("poll_state","success").put("duration_ms",Math.max(0,android.os.SystemClock.elapsedRealtime()-started));
         });
+        try{new RequestBackoff(context).vehicleSucceeded();BackgroundTrace.recovered(context);}catch(RuntimeException ignored){/* Diagnostics must not invalidate successfully fetched data. */}
         return sample;
     }
 

@@ -33,4 +33,14 @@ public class RequestBackoffTest {
         RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.response(503,null);guard.response(503,null);guard.response(200,null);guard.check();
         assertEquals(0,m.prefs.getInt("failures",0));assertTrue(m.settings().enabled());assertEquals(15,m.settings().minutes());
     }
+    @Test public void warningSurvivesRestartCooldownExpiryAndUnrelatedSuccess()throws Exception{
+        BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();long[] now={NOW};RequestBackoff guard=new RequestBackoff(m.prefs,()->now[0]);
+        guard.response(500,null);assertTrue(guard.warning());guard.response(200,null);assertTrue(guard.warning());
+        now[0]+=24*60*60*1000L;RequestBackoff restarted=new RequestBackoff(m.prefs,()->now[0]);restarted.check();assertTrue(restarted.warning());
+        restarted.vehicleSucceeded();assertFalse(new RequestBackoff(m.prefs,()->now[0]).warning());
+    }
+    @Test public void onlyRelevantHttpFailuresCreatePersistentWarning(){
+        for(int status:new int[]{429,500,503}){BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.response(status,null);assertTrue(guard.warning());assertEquals(status,guard.warningStatus());}
+        for(int status:new int[]{200,400,401,403,404}){BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.response(status,null);assertFalse(guard.warning());}
+    }
 }

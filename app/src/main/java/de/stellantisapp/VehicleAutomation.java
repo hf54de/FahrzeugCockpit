@@ -36,7 +36,7 @@ final class VehicleAutomation {
             org.json.JSONObject credentials=remote.credentials();
             if(!permitted.getAsBoolean())return;
             if(!ChargeLimitPolicy.shouldStop(fresh,target,System.currentTimeMillis())){retry(context,settings,id,attempt,prefix,AppText.text("Ladewerte inzwischen zu alt; vor dem nächsten Versuch neu abrufen"),permitted);return;}
-            RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,RemoteCommand.CHARGE_STOP,fresh,text->{if(permitted.getAsBoolean()){settings.status(id,prefix+text);if(text.contains(AppText.text(": gesendet – Bestätigung abwarten …")))BackgroundTrace.add(context,AppText.english()?"Automatic charge stop: command transmitted; awaiting confirmation.":"Automatischer Ladestopp: Befehl gesendet; Bestätigung ausstehend.");}},permitted);
+            RemoteMqtt.Result result=new RemoteMqtt(context,attempt,true).send(credentials,vehicle,RemoteCommand.CHARGE_STOP,fresh,text->{if(permitted.getAsBoolean()){settings.status(id,prefix+text);}},permitted);
             if(!permitted.getAsBoolean())return;
             if(result.completed){
                 settings.prefs.edit().putBoolean("attempt_done_"+id,true).apply();settings.status(id,prefix+AppText.text("bestätigt."));BackgroundTrace.add(context,AppText.text("Automatischer Ladestopp: Versuch ")+attempt+AppText.text(" bestätigt."));return;

@@ -36,6 +36,9 @@ final class DashboardView extends LinearLayout {
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
     private TextView chargeHeading;
+    private View manufacturerWarning;
+    private final android.content.SharedPreferences manufacturerPreferences;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener manufacturerListener=(prefs,key)->{if("warning_status".equals(key))post(this::updateLamps);};
     private String vehicleName="";
     private final List<View> commands=new ArrayList<>();
     private boolean remoteReady,working,remotePending,dataPending;
@@ -55,6 +58,7 @@ final class DashboardView extends LinearLayout {
 
     DashboardView(Context context,Listener listener,boolean network) {
         super(context);this.listener=listener;this.network=network;
+        manufacturerPreferences=context.getSharedPreferences("manufacturer_requests",Context.MODE_PRIVATE);
         setOrientation(VERTICAL);setBackgroundColor(BG);
         FrameLayout bar=new FrameLayout(context);
         TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(88),0,dp(88),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
@@ -72,6 +76,8 @@ final class DashboardView extends LinearLayout {
         progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(YELLOW));progress.setVisibility(INVISIBLE);addView(progress,new LayoutParams(-1,dp(2)));
         page=new FrameLayout(context);addView(page,new LayoutParams(-1,0,1));render();
     }
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);updateLamps();}
+    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);super.onDetachedFromWindow();}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,LocalDate day,List<BatteryHistory.Point> points){bind(id,snapshot,bitmap,HistoryRange.day(day),points);}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,HistoryRange range,List<BatteryHistory.Point> points) {
         if(!vehicleId.equals(id)){scrollPosition=0;connected=null;}
@@ -83,13 +89,25 @@ final class DashboardView extends LinearLayout {
         picture=bitmap;
         if(imageView!=null){imageView.setImageBitmap(bitmap);imageView.setVisibility(bitmap==null?GONE:VISIBLE);if(imageFallback!=null)imageFallback.setVisibility(bitmap==null?VISIBLE:GONE);}
     }
+    private View warningBanner(LinearLayout body){
+        LinearLayout banner=new LinearLayout(getContext());banner.setGravity(Gravity.CENTER_VERTICAL);banner.setTag("manufacturer_warning");
+        TextView triangle=label("\u26a0\ufe0e",22,0xffef5350);triangle.setGravity(Gravity.CENTER);banner.addView(triangle,new LayoutParams(dp(32),-2));
+        TextView text=label(DiagnosticData.text("Herstellerzugang möglicherweise wegen zu vieler Anfragen gesperrt.","Manufacturer access may be restricted due to too many requests."),12,TEXT);banner.addView(text,new LayoutParams(0,-2,1));
+        TextView information=label("ⓘ",22,MUTED);information.setGravity(Gravity.CENTER);information.setContentDescription(DiagnosticData.text("Weitere Informationen zur Herstellerverbindung","More information about the manufacturer connection"));banner.addView(information,new LayoutParams(dp(48),dp(48)));TouchFeedback.apply(information);information.setOnClickListener(v->manufacturerExplanation());
+        body.addView(banner,new LayoutParams(-1,-2));return banner;
+    }
+    private void manufacturerExplanation(){
+        new android.app.AlertDialog.Builder(getContext()).setTitle(DiagnosticData.text("Herstellerverbindung","Manufacturer connection"))
+            .setMessage(DiagnosticData.text("Der Herstellerzugang ist vorübergehend gestört oder begrenzt. HTTP 500/503 kann auch auf eine allgemeine Serverstörung hinweisen; eine Sperre wegen zu vieler Anfragen ist damit nicht bewiesen.\n\nOpel empfiehlt zum Schutz der Fahrzeugkomponenten und der 12V-Batterie durchschnittlich höchstens 15 Fahrzeuganweisungen pro Tag. Das ist keine bestätigte feste Abrufgrenze. Datenabrufe und Fahrzeugbefehle werden im Protokoll unterschieden.\n\nDie Hintergrundaufzeichnung bleibt eingeschaltet und versucht Abrufe später erneut. Gespeicherte Werte bleiben sichtbar. Der Hinweis verschwindet nach einem erfolgreichen Fahrzeugdatenabruf.","Manufacturer access is temporarily unavailable or restricted. HTTP 500/503 may also indicate a general server outage; it does not prove a restriction due to excessive requests.\n\nTo protect vehicle components and the 12V battery, Opel recommends an average of no more than 15 vehicle instructions per day. This is not a confirmed fixed data-fetch limit. The log distinguishes data fetches from vehicle commands.\n\nBackground recording stays enabled and retries later. Saved readings remain visible. This warning disappears after vehicle data is successfully fetched."))
+            .setPositiveButton("OK",null).show();
+    }
     private boolean connectionConfirmed(){return data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached")&&!Boolean.FALSE.equals(connected);}
     void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
-    private String connectionHint(){return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
+    private String connectionHint(){if(new RequestBackoff(getContext()).warning())return DiagnosticData.text("Herstellerverbindung gestört; eine Begrenzung ist möglich.","Manufacturer connection failed; a restriction is possible.");return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
     private String remoteHint(){if(remotePending)return AppText.text("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.");if(dataPending)return AppText.english()?"Vehicle data is being fetched. The right LED flashes with the activity indicator.":"Fahrzeugdaten werden abgerufen. Die rechte LED blinkt gleichzeitig mit der Aktivitätsanzeige.";return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
-    private void updateLamps(){boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed(),connectionHint());connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);}
+    private void updateLamps(){boolean warning=new RequestBackoff(getContext()).warning();if(manufacturerWarning!=null)manufacturerWarning.setVisibility(warning?VISIBLE:GONE);boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed()&&!warning,connectionHint(),warning);connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);}
     private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
-    void info(String value){info=value;updateInfo();}
+    void info(String value){info=value;updateInfo();updateLamps();}
     void live(String value){liveState=value;updateInfo();}
     private void updateInfo(){if(message!=null)message.setText(infoText());}
     private String infoText(){return DashboardInfo.text(data,remoteReady,liveState,info);}
@@ -119,6 +137,7 @@ final class DashboardView extends LinearLayout {
         TextView heading=label(chargeHeadingText(),19,TEXT);chargeHeading=heading;heading.setGravity(Gravity.CENTER);heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         battery.addView(heading);BatteryGauge gauge=new BatteryGauge(getContext(),data==null?null:data.level);
         LayoutParams gaugeParams=new LayoutParams(-1,dp(24));gaugeParams.topMargin=dp(10);battery.addView(gauge,gaugeParams);
+        manufacturerWarning=warningBanner(body);updateLamps();
         LinearLayout indicators=row(body);
         tile(indicators,"plug",data==null||data.plugged==null?AppText.text("Nicht verfügbar"):data.plugged?AppText.text("Eingesteckt"):AppText.text("Ausgesteckt"),data!=null&&Boolean.TRUE.equals(data.plugged),false);
         tile(indicators,"battery",data==null?AppText.text("Nicht verfügbar"):charging(data.charging),data!=null&&"InProgress".equals(data.charging),false);
@@ -163,7 +182,6 @@ final class DashboardView extends LinearLayout {
         detail(details,"bolt",AppText.text("Laderate"),format(data==null?null:data.chargingRate,2," km/h"),false);
         detail(details,"plug",AppText.text("Ladetyp"),chargeType(data==null?"":data.chargingMode),false);
         detail(details,"starter",AppText.text("12V Starterbatterie"),format(data==null?null:data.serviceBattery,1," %"),data!=null&&data.serviceBattery!=null&&data.serviceBattery<70);
-        detail(details,"heart",AppText.text("SOH Kapazität"),format(data==null?null:data.soh,0," %"),false);
         detail(details,"chat",AppText.text("Letzter Befehlsstatus"),commandStatus,false);
     }
     private void location(LinearLayout body) {
@@ -190,7 +208,6 @@ final class DashboardView extends LinearLayout {
         LinearLayout security=card(body);title(security,AppText.text("Status & Sicherheit"));
         detail(security,"alarm",AppText.text("Alarmanlage"),state(data==null?"":data.alarm,"Active",AppText.text("In Betrieb"),"Inactive",AppText.text("Ausgeschaltet")),data!=null&&"Active".equals(data.alarm));
         detail(security,"moving",AppText.text("Fahrzeugstatus"),data==null||data.moving==null?AppText.text("Nicht verfügbar"):data.moving?AppText.text("Bewegt sich"):AppText.text("Bewegt sich nicht"),false);
-        detail(security,"heart",AppText.text("Batterie-Kapazität (SOH)"),format(data==null?null:data.soh,0," %"),false);
         detail(security,"lock",AppText.text("Türen (Gesamtstatus)"),locks(data==null?"":data.locks),false);
         detail(security,"door",AppText.text("Fahrertür"),door(data==null?"":data.driver),false);
         detail(security,"door",AppText.text("Beifahrertür"),door(data==null?"":data.passenger),false);
@@ -268,9 +285,10 @@ final class DashboardView extends LinearLayout {
         @Override protected void onDetachedFromWindow(){dot.clearAnimation();super.onDetachedFromWindow();}
         @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(dot!=null)updateBlink();}
         void alignTowardNext(){FrameLayout.LayoutParams position=(FrameLayout.LayoutParams)dot.getLayoutParams();position.gravity=Gravity.CENTER_VERTICAL|Gravity.END;dot.setLayoutParams(position);}
-        void state(boolean active,String hint){
+        void state(boolean active,String hint){state(active,hint,false);}
+        void state(boolean active,String hint,boolean error){
             setSelected(active);setContentDescription(hint);setTooltipText(hint);
-            GradientDrawable lamp=new GradientDrawable();lamp.setShape(GradientDrawable.OVAL);lamp.setColor(active?0xff43b44a:0xff69717b);lamp.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density)),active?0xff81c784:0xff8a929c);dot.setBackground(lamp);
+            GradientDrawable lamp=new GradientDrawable();lamp.setShape(GradientDrawable.OVAL);lamp.setColor(error?0xffef5350:active?0xff43b44a:0xff69717b);lamp.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density)),error?0xffef9a9a:active?0xff81c784:0xff8a929c);dot.setBackground(lamp);
         }
     }
 

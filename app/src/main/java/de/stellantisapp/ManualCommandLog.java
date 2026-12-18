@@ -13,6 +13,7 @@ final class ManualCommandLog {
     private boolean ended,confirmed;
     ManualCommandLog(RemoteCommand command,Consumer<String> record){this.command=command;this.record=record;}
     private void event(String de,String en){if(!ended)record.accept((AppText.english()?"Manual remote command – ":"Manueller Fernbefehl – ")+command.label()+": "+(AppText.english()?en:de));}
+    synchronized int attempt(){return attempts;}
     synchronized void start(){event("Vom Benutzer bestätigt; wird vorbereitet.","Confirmed by the user; preparing.");}
     synchronized void sending(){attempts++;phases.clear();event("Sendeversuch "+attempts+": Vorbereitung begonnen; noch kein Befehl gesendet.","Send attempt "+attempts+": preparation started; no command sent yet.");}
     synchronized void progress(String text){

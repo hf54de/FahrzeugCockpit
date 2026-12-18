@@ -89,6 +89,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         updater=new AppUpdater(this);
         CrashReporter.install(this);
+        new CommandJournal(this).initialize();
         captureLoginNotice(getIntent());
         historySelection=HistorySelection.restore(getSharedPreferences("dashboard",0).getString("history_selection",""));
         historyRange=historySelection.resolve(LocalDate.now());
@@ -704,7 +705,7 @@ public final class MainActivity extends Activity {
                             Diagnostics.commandSending(MainActivity.this,vehicle.id);operationLog.sending();
                             try{
                                 JSONObject credentials=remoteAuthorization.credentials();
-                                RemoteMqtt.Result result=new RemoteMqtt().send(credentials,vehicle,command,value,text->{operationLog.progress(text);progress.accept(text);},()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
+                                RemoteMqtt.Result result=new RemoteMqtt(MainActivity.this,operationLog.attempt(),false).send(credentials,vehicle,command,value,text->{operationLog.progress(text);progress.accept(text);},()->!isDestroyed()&&commandRunner!=null&&commandRunner.allowed());
                                 Diagnostics.commandReply(MainActivity.this,vehicle.id,result);operationLog.reply(result);return result;
                             }catch(Exception error){Diagnostics.commandError(MainActivity.this,vehicle.id);operationLog.error();throw error;}
                         }

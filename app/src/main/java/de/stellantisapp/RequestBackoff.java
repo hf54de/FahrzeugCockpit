@@ -21,6 +21,7 @@ final class RequestBackoff {
     void check()throws PausedException{synchronized(LOCK){long until=prefs.getLong("until",0);if(until>clock.getAsLong())throw new PausedException(until);}}
     void response(int status,String retryAfter){synchronized(LOCK){
         long now=clock.getAsLong();
+        if(status==500||status==503||status==429)prefs.edit().putInt("warning_status",status).apply();
         if(status==429||status>=500&&status<=599){
             int failures=Math.min(10,prefs.getInt("failures",0)+1);
             long minutes=status==429?15:failures<2?0:failures==2?5:failures==3?15:failures==4?30:60;
@@ -28,6 +29,9 @@ final class RequestBackoff {
             prefs.edit().putInt("failures",failures).putLong("until",until).apply();
         }else if(status>=200&&status<300){prefs.edit().remove("failures").remove("until").apply();}
     }}
+    boolean warning(){return prefs.getInt("warning_status",0)!=0;}
+    int warningStatus(){return prefs.getInt("warning_status",0);}
+    void vehicleSucceeded(){synchronized(LOCK){prefs.edit().remove("warning_status").apply();}}
     static long retryAt(String text,long now){
         if(text==null)return 0;String value=text.trim();
         if(value.matches("[0-9]{1,15}"))try{long seconds=Long.parseLong(value);return seconds>(Long.MAX_VALUE-now)/1000?Long.MAX_VALUE:now+seconds*1000;}catch(Exception ignored){}

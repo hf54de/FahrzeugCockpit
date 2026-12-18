@@ -19,7 +19,6 @@ final class HttpsTransport implements StellantisClient.Transport {
     }
     @Override public Object value(String method,String url,Map<String,String> headers,JSONObject body) throws Exception {
         backoff.check();
-        BackgroundTrace.add(app,AppText.english()?"Server request started: "+method+"; no vehicle command.":"Serveranfrage gestartet: "+method+"; kein Fahrzeugbefehl.");
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
         try {
             connection.setConnectTimeout(20000);
@@ -36,7 +35,12 @@ final class HttpsTransport implements StellantisClient.Transport {
             }
             int status = connection.getResponseCode();
             backoff.response(status,connection.getHeaderField("Retry-After"));
-            BackgroundTrace.add(app,(AppText.english()?"Server response: HTTP ":"Serverantwort: HTTP ")+status+" ("+method+").");
+            if(status==429||status>=500&&status<=599){
+                android.content.SharedPreferences state=app.getSharedPreferences("manufacturer_requests",Context.MODE_PRIVATE);
+                long until=state.getLong("until",0);long minutes=Math.max(0,Math.round((until-System.currentTimeMillis())/60000.0));
+                if(minutes>0)BackgroundTrace.failure(app,"backoff",Long.toString(minutes),DiagnosticData.text("Abrufpause: etwa ","Request cooldown: about ")+minutes+DiagnosticData.text(" Minuten; Hintergrundaufzeichnung bleibt eingeschaltet."," minutes; background recording stays enabled."));
+            }
+            if(status<200||status>=300)BackgroundTrace.failure(app,"http",Integer.toString(status),DiagnosticData.text("Herstellerantwort: HTTP ","Manufacturer response: HTTP ")+status+".");
             InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
             Object response;
             try {

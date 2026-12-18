@@ -12,6 +12,13 @@ import javax.net.ssl.*;
 
 /** MQTT 3.1.1, QoS 0 as used by Stellantis; finite command connection, no automatic resend. */
 final class RemoteMqtt {
+    private final java.util.function.Consumer<RemoteCommand> transmitted;
+    RemoteMqtt(){this(command->{});}
+    RemoteMqtt(java.util.function.Consumer<RemoteCommand> transmitted){this.transmitted=transmitted;}
+    RemoteMqtt(android.content.Context context,int attempt,boolean automatic){
+        android.content.Context app=context.getApplicationContext();
+        transmitted=command->{try{if(!new CommandJournal(app).transmitted(command,attempt,automatic))BackgroundTrace.add(app,DiagnosticData.text("Befehlszähler konnte nicht gespeichert werden; Tageszahl möglicherweise unvollständig.","Command counter could not be saved; daily count may be incomplete."));}catch(RuntimeException ignored){/* Never resend an already transmitted command due to telemetry. */}};
+    }
     static final class Result {
         final boolean completed,retryable;final String message;final JSONObject response;
         Result(boolean completed,String message,JSONObject response){this(completed,message,response,!CommandRetryPolicy.rejected(response));}
@@ -41,7 +48,7 @@ final class RemoteMqtt {
             while(sub!=null&&sub.type==3&&System.currentTimeMillis()<subscribeDeadline)sub=read(input);
             if(sub==null||sub.type!=9||sub.payload.length<3||(sub.payload[2]&255)==128)throw new ConnectionException(AppText.text("Fernsteuerung: Der Rückkanal wurde nicht freigegeben."),sub!=null&&sub.type==9&&sub.payload.length>=3&&(sub.payload[2]&255)==128);
             if(!allowed.getAsBoolean())throw new java.io.InterruptedIOException(AppText.text("Ladeüberwachung beendet."));
-            ByteArrayOutputStream publish=new ByteArrayOutputStream();utf(publish,topic);publish.write(body.toString().getBytes(StandardCharsets.UTF_8));packet(output,0x30,publish.toByteArray());
+            ByteArrayOutputStream publish=new ByteArrayOutputStream();utf(publish,topic);publish.write(body.toString().getBytes(StandardCharsets.UTF_8));publishCommand(output,publish.toByteArray(),command);
             progress.accept(command.label()+AppText.text(": gesendet – Bestätigung abwarten …"));socket.setSoTimeout(1500);
             long deadline=System.currentTimeMillis()+60000,lastPing=System.currentTimeMillis();
             while(System.currentTimeMillis()<deadline){
@@ -58,6 +65,9 @@ final class RemoteMqtt {
             }
             return new Result(false,command.label()+AppText.text(": gesendet, aber noch nicht abschließend bestätigt"),new JSONObject());
         }}finally{tcp.close();}
+    }
+    void publishCommand(OutputStream output,byte[] payload,RemoteCommand command)throws IOException{
+        packet(output,0x30,payload);transmitted.accept(command);
     }
     static byte[] connectBody(String token) throws IOException {
         // Match Paho's MQTT 3.1.1 default used by the HA integration: broker-assigned ID, clean session.
