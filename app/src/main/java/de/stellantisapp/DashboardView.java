@@ -33,6 +33,8 @@ final class DashboardView extends LinearLayout {
     private final ProgressBar progress;
     private final View account;
     private final TextView vehicleTitle,commandCount;
+    private final View headerStatusHelp;
+    private android.app.AlertDialog headerHelpDialog;
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
     private TextView chargeHeading,chargeSummary;
@@ -68,15 +70,15 @@ final class DashboardView extends LinearLayout {
         setOrientation(VERTICAL);setBackgroundColor(BG);
         FrameLayout bar=new FrameLayout(context);
         TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(112),0,dp(112),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
-        LinearLayout indicators=new LinearLayout(context);indicators.setGravity(Gravity.CENTER);indicators.setPadding(dp(24),0,0,0);
+        HeaderIndicators indicators=new HeaderIndicators(context);headerStatusHelp=indicators;indicators.setGravity(Gravity.CENTER);indicators.setPadding(dp(24),0,0,0);indicators.setTag("header_status_help");
+        indicators.setOnClickListener(v->showHeaderHelp());TouchFeedback.apply(indicators);
         connectionLamp=new StatusLamp(context);remoteLamp=new StatusLamp(context);
         connectionLamp.setTag("connection_status_led");remoteLamp.setTag("remote_status_led");vehicleTitle.setTag("vehicle_header_title");
         indicators.addView(connectionLamp,new LayoutParams(0,dp(48),1));indicators.addView(remoteLamp,new LayoutParams(0,dp(48),1));
         commandCount=label("0",14,TEXT);commandCount.setTag("daily_command_count");commandCount.setGravity(Gravity.CENTER);commandCount.setMaxLines(1);commandCount.setHorizontallyScrolling(false);commandCount.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        TouchFeedback.apply(commandCount);commandCount.setOnClickListener(v->Toast.makeText(getContext(),DiagnosticData.text("Heute von dieser App gesendete Fahrzeugbefehle, einschließlich Wiederholungen.","Vehicle commands sent by this app today, including retries."),Toast.LENGTH_LONG).show());
+        commandCount.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         indicators.addView(commandCount,new LayoutParams(0,dp(48),1));updateCommandCount();
         bar.addView(indicators,new FrameLayout.LayoutParams(dp(112),dp(48),Gravity.START));
-        connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
         LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(40),dp(48),Gravity.END));
         TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;more.setTag("account_menu");
         actions.addView(more,new LayoutParams(dp(40),dp(48)));more.setOnClickListener(v->listener.account(v));addView(bar,new LayoutParams(-1,dp(48)));
@@ -86,10 +88,10 @@ final class DashboardView extends LinearLayout {
         page=new FrameLayout(context);addView(page,new LayoutParams(-1,0,1));render();
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.registerOnSharedPreferenceChangeListener(chargeListener);commandPreferences.registerOnSharedPreferenceChangeListener(commandListener);updateLamps();updateChargeSummary();refreshCommandCount();}
-    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.unregisterOnSharedPreferenceChangeListener(chargeListener);commandPreferences.unregisterOnSharedPreferenceChangeListener(commandListener);removeCallbacks(commandCountTick);super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.unregisterOnSharedPreferenceChangeListener(chargeListener);commandPreferences.unregisterOnSharedPreferenceChangeListener(commandListener);removeCallbacks(commandCountTick);if(headerHelpDialog!=null)headerHelpDialog.dismiss();super.onDetachedFromWindow();}
     private void updateCommandCount(){
         if(commandCount==null)return;int count=new CommandJournal(getContext()).today();commandCount.setText(Integer.toString(count));
-        String description=DiagnosticData.text("Heute gesendete Fahrzeugbefehle: ","Vehicle commands transmitted today: ")+count;commandCount.setContentDescription(description);commandCount.setTooltipText(description);
+        String description=DiagnosticData.text("Heute gesendete Fahrzeugbefehle: ","Vehicle commands transmitted today: ")+count;commandCount.setContentDescription(description);updateHeaderHelpDescription();
         if(commandWarning!=null){String warning=CommandJournal.dailyWarning(count);commandWarningText.setText(warning);commandWarning.setVisibility(warning.isEmpty()?GONE:VISIBLE);}
     }
     private void refreshCommandCount(){
@@ -137,8 +139,17 @@ final class DashboardView extends LinearLayout {
     void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
     private String connectionHint(){if(new RequestBackoff(getContext()).warning())return new RequestBackoff(getContext()).warningText();return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
     private String remoteHint(){if(remotePending)return AppText.text("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.");if(dataPending)return AppText.english()?"Vehicle data is being fetched. The right LED flashes with the activity indicator.":"Fahrzeugdaten werden abgerufen. Die rechte LED blinkt gleichzeitig mit der Aktivitätsanzeige.";return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
-    private void updateLamps(){boolean warning=new RequestBackoff(getContext()).warning();if(manufacturerWarning!=null)manufacturerWarning.setVisibility(warning?VISIBLE:GONE);if(manufacturerWarningText!=null)manufacturerWarningText.setText(new RequestBackoff(getContext()).warningText());boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed()&&!warning,connectionHint(),warning);connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);}
-    private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
+    private void updateLamps(){boolean warning=new RequestBackoff(getContext()).warning();if(manufacturerWarning!=null)manufacturerWarning.setVisibility(warning?VISIBLE:GONE);if(manufacturerWarningText!=null)manufacturerWarningText.setText(new RequestBackoff(getContext()).warningText());boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed()&&!warning,connectionHint(),warning);connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);updateHeaderHelpDescription();}
+    private void updateHeaderHelpDescription(){
+        if(headerStatusHelp!=null)headerStatusHelp.setContentDescription(DiagnosticData.text("Statusanzeigen. ","Status indicators. ")+connectionHint()+" "+remoteHint()+" "+(commandCount==null?"":commandCount.getContentDescription())+DiagnosticData.text(" Antippen für Erklärung."," Tap for an explanation."));
+    }
+    private void showHeaderHelp(){
+        if(headerHelpDialog!=null&&headerHelpDialog.isShowing())return;
+        headerHelpDialog=new android.app.AlertDialog.Builder(getContext()).setTitle(DiagnosticData.text("Statusanzeigen","Status indicators"))
+            .setMessage(DiagnosticData.text("Linke LED: Status des Fahrzeugdatenabrufs.\n\nRechte LED: Freischaltung der Fernsteuerung; blinkt während Datenabrufen und Fernbefehlen.\n\nZahl: Heute von dieser App gesendete Fahrzeugbefehle, einschließlich Wiederholungen.","Left LED: Status of vehicle data retrieval.\n\nRight LED: Remote-control authorization; flashes during data fetches and remote commands.\n\nNumber: Vehicle commands sent by this app today, including retries."))
+            .setPositiveButton("OK",null).create();
+        headerHelpDialog.setOnDismissListener(dialog->headerHelpDialog=null);headerHelpDialog.show();
+    }
     void info(String value){info=value;updateInfo();updateLamps();}
     void live(String value){liveState=value;updateInfo();}
     private void updateInfo(){if(message!=null)message.setText(infoText());}
@@ -304,11 +315,17 @@ final class DashboardView extends LinearLayout {
     }
     private static String date(String value){try{return Instant.parse(value).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(AppText.datePattern()+" HH:mm",AppText.locale()));}catch(Exception e){return AppText.text("Zeitpunkt nicht verfügbar");}}
 
-    /** Small visible lamp within a separate, generously sized touch target. */
+    /** One touch target, including child labels, lamps and all gaps between them. */
+    private static final class HeaderIndicators extends LinearLayout {
+        HeaderIndicators(Context context){super(context);setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);setFocusable(true);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);}
+        @Override public boolean onInterceptTouchEvent(android.view.MotionEvent event){return true;}
+    }
+
+    /** Passive status lamp inside the shared header help target. */
     private static final class StatusLamp extends FrameLayout {
         private final View dot;
         private boolean blinking;
-        StatusLamp(Context context){super(context);dot=new View(context);float density=getResources().getDisplayMetrics().density;int diameter=Math.round(12*density);addView(dot,new FrameLayout.LayoutParams(diameter,diameter,Gravity.CENTER));setFocusable(true);TouchFeedback.apply(this);}
+        StatusLamp(Context context){super(context);dot=new View(context);float density=getResources().getDisplayMetrics().density;int diameter=Math.round(12*density);addView(dot,new FrameLayout.LayoutParams(diameter,diameter,Gravity.CENTER));setFocusable(false);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
         void blink(boolean value){blinking=value;updateBlink();}
         private void updateBlink(){
             if(blinking&&isShown()){
@@ -320,7 +337,7 @@ final class DashboardView extends LinearLayout {
         @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(dot!=null)updateBlink();}
         void state(boolean active,String hint){state(active,hint,false);}
         void state(boolean active,String hint,boolean error){
-            setSelected(active);setContentDescription(hint);setTooltipText(hint);
+            setSelected(active);setContentDescription(hint);
             GradientDrawable lamp=new GradientDrawable();lamp.setShape(GradientDrawable.OVAL);lamp.setColor(error?0xffef5350:active?0xff43b44a:0xff69717b);lamp.setStroke(Math.max(1,Math.round(getResources().getDisplayMetrics().density)),error?0xffef9a9a:active?0xff81c784:0xff8a929c);dot.setBackground(lamp);
         }
     }

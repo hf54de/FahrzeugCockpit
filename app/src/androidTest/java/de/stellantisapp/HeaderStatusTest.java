@@ -55,9 +55,24 @@ public class HeaderStatusTest {
                 int firstCenter=x[0]+firstDot.getWidth()/2,secondCenter=y[0]+secondDot.getWidth()/2,countCenter=z[0]+count.getWidth()/2;
                 assertEquals(secondCenter-firstCenter,countCenter-secondCenter,2);assertEquals(y[1]+secondDot.getHeight()/2,z[1]+count.getHeight()/2,2);
                 assertTrue(z[0]+count.getWidth()<=c[0]+title.getPaddingLeft());
+                View help=view.findViewWithTag("header_status_help");assertNotNull(help);assertTrue(help.hasOnClickListeners());assertSame(help,left.getParent());assertSame(help,right.getParent());assertSame(help,count.getParent());
+                assertFalse(left.hasOnClickListeners());assertFalse(right.hasOnClickListeners());assertFalse(count.hasOnClickListeners());
                 View header=(View)title.getParent();Bitmap image=Bitmap.createBitmap(header.getWidth(),header.getHeight(),Bitmap.Config.ARGB_8888);
                 try(FileOutputStream output=new FileOutputStream(new File(context.getExternalFilesDir(null),"header-leds.png"))){Canvas canvas=new Canvas(image);canvas.drawColor(DashboardView.BG);header.draw(canvas);assertTrue(image.compress(Bitmap.CompressFormat.PNG,100,output));}catch(Exception error){throw new AssertionError(error);}finally{image.recycle();}
             });
+            for(float fraction:new float[]{0.02f,0.35f,0.60f,0.88f}){
+                instrumentation.runOnMainSync(()->{
+                    DashboardView view=dashboard[0];View help=view.findViewWithTag("header_status_help");int[] target=new int[2],origin=new int[2];help.getLocationOnScreen(target);view.getLocationOnScreen(origin);long now=android.os.SystemClock.uptimeMillis();
+                    float tapX=target[0]-origin[0]+help.getWidth()*fraction,tapY=target[1]-origin[1]+help.getHeight()/2f;
+                    MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,tapX,tapY,0),up=MotionEvent.obtain(now,now+50,MotionEvent.ACTION_UP,tapX,tapY,0);
+                    try{assertTrue(view.dispatchTouchEvent(down));assertTrue(view.dispatchTouchEvent(up));}finally{down.recycle();up.recycle();}
+                });
+                instrumentation.waitForIdleSync();
+                instrumentation.runOnMainSync(()->{
+                    try{java.lang.reflect.Field field=DashboardView.class.getDeclaredField("headerHelpDialog");field.setAccessible(true);AlertDialog dialog=(AlertDialog)field.get(dashboard[0]);assertNotNull(dialog);assertTrue(dialog.isShowing());android.widget.TextView message=dialog.findViewById(android.R.id.message);assertNotNull(message);String text=message.getText().toString();assertTrue(text.contains("Linke LED"));assertTrue(text.contains("Rechte LED"));assertTrue(text.contains("Wiederholungen"));dialog.dismiss();}catch(Exception error){throw new AssertionError(error);}
+                });
+                instrumentation.waitForIdleSync();
+            }
         }finally{instrumentation.runOnMainSync(activity::finish);}
     }
 }
