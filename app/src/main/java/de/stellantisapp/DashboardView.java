@@ -32,13 +32,15 @@ final class DashboardView extends LinearLayout {
     private final FrameLayout page;
     private final ProgressBar progress;
     private final View account;
-    private final TextView vehicleTitle;
+    private final TextView vehicleTitle,commandCount;
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
     private TextView chargeHeading,chargeSummary;
     private View manufacturerWarning;
     private TextView manufacturerWarningText;
-    private final android.content.SharedPreferences manufacturerPreferences,chargePreferences;
+    private final android.content.SharedPreferences manufacturerPreferences,chargePreferences,commandPreferences;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener commandListener=(prefs,key)->{if(key==null||"command_counts".equals(key))post(this::updateCommandCount);};
+    private final Runnable commandCountTick=this::refreshCommandCount;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener chargeListener=(prefs,key)->post(this::updateChargeSummary);
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener manufacturerListener=(prefs,key)->{if("warning_status".equals(key))post(this::updateLamps);};
     private String vehicleName="";
@@ -62,14 +64,17 @@ final class DashboardView extends LinearLayout {
         super(context);this.listener=listener;this.network=network;
         manufacturerPreferences=context.getSharedPreferences("manufacturer_requests",Context.MODE_PRIVATE);
         chargePreferences=context.getSharedPreferences(ChargeActivityStore.PREFERENCES,Context.MODE_PRIVATE);
+        commandPreferences=new BackgroundSettings(context).prefs;
         setOrientation(VERTICAL);setBackgroundColor(BG);
         FrameLayout bar=new FrameLayout(context);
-        TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(88),0,dp(88),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
-        LinearLayout indicators=new LinearLayout(context);indicators.setGravity(Gravity.CENTER);
-        connectionLamp=new StatusLamp(context);remoteLamp=new StatusLamp(context);connectionLamp.alignTowardNext();
+        TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(112),0,dp(112),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
+        LinearLayout indicators=new LinearLayout(context);indicators.setGravity(Gravity.CENTER);indicators.setPadding(dp(24),0,0,0);
+        connectionLamp=new StatusLamp(context);remoteLamp=new StatusLamp(context);
         connectionLamp.setTag("connection_status_led");remoteLamp.setTag("remote_status_led");vehicleTitle.setTag("vehicle_header_title");
         indicators.addView(connectionLamp,new LayoutParams(0,dp(48),1));indicators.addView(remoteLamp,new LayoutParams(0,dp(48),1));
-        bar.addView(indicators,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.START));
+        commandCount=label("0",14,TEXT);commandCount.setTag("daily_command_count");commandCount.setGravity(Gravity.CENTER);commandCount.setMaxLines(1);commandCount.setHorizontallyScrolling(false);commandCount.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        indicators.addView(commandCount,new LayoutParams(0,dp(48),1));updateCommandCount();
+        bar.addView(indicators,new FrameLayout.LayoutParams(dp(112),dp(48),Gravity.START));
         connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
         LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(40),dp(48),Gravity.END));
         TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;more.setTag("account_menu");
@@ -79,8 +84,19 @@ final class DashboardView extends LinearLayout {
         progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(YELLOW));progress.setVisibility(INVISIBLE);addView(progress,new LayoutParams(-1,dp(2)));
         page=new FrameLayout(context);addView(page,new LayoutParams(-1,0,1));render();
     }
-    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.registerOnSharedPreferenceChangeListener(chargeListener);updateLamps();updateChargeSummary();}
-    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.unregisterOnSharedPreferenceChangeListener(chargeListener);super.onDetachedFromWindow();}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.registerOnSharedPreferenceChangeListener(chargeListener);commandPreferences.registerOnSharedPreferenceChangeListener(commandListener);updateLamps();updateChargeSummary();refreshCommandCount();}
+    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.unregisterOnSharedPreferenceChangeListener(chargeListener);commandPreferences.unregisterOnSharedPreferenceChangeListener(commandListener);removeCallbacks(commandCountTick);super.onDetachedFromWindow();}
+    private void updateCommandCount(){
+        if(commandCount==null)return;int count=new CommandJournal(getContext()).today();commandCount.setText(Integer.toString(count));
+        String description=DiagnosticData.text("Heute gesendete Fahrzeugbefehle: ","Vehicle commands transmitted today: ")+count;commandCount.setContentDescription(description);commandCount.setTooltipText(description);
+    }
+    private void refreshCommandCount(){
+        removeCallbacks(commandCountTick);updateCommandCount();if(!isAttachedToWindow()||getWindowVisibility()!=VISIBLE)return;
+        java.time.ZonedDateTime now=java.time.ZonedDateTime.now();long midnight=Duration.between(now,now.toLocalDate().plusDays(1).atStartOfDay(now.getZone())).toMillis()+50;
+        // Refresh local counts on clock/date changes as well; this never contacts the vehicle.
+        postDelayed(commandCountTick,Math.max(50,Math.min(60000,midnight)));
+    }
+    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(commandCount!=null){if(visibility==VISIBLE)refreshCommandCount();else removeCallbacks(commandCountTick);}}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,LocalDate day,List<BatteryHistory.Point> points){bind(id,snapshot,bitmap,HistoryRange.day(day),points);}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,HistoryRange range,List<BatteryHistory.Point> points) {
         if(!vehicleId.equals(id)){scrollPosition=0;connected=null;}
@@ -294,7 +310,6 @@ final class DashboardView extends LinearLayout {
         @Override protected void onAttachedToWindow(){super.onAttachedToWindow();updateBlink();}
         @Override protected void onDetachedFromWindow(){dot.clearAnimation();super.onDetachedFromWindow();}
         @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(dot!=null)updateBlink();}
-        void alignTowardNext(){FrameLayout.LayoutParams position=(FrameLayout.LayoutParams)dot.getLayoutParams();position.gravity=Gravity.CENTER_VERTICAL|Gravity.END;dot.setLayoutParams(position);}
         void state(boolean active,String hint){state(active,hint,false);}
         void state(boolean active,String hint,boolean error){
             setSelected(active);setContentDescription(hint);setTooltipText(hint);
