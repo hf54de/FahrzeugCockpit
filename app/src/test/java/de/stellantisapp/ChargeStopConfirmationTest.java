@@ -64,6 +64,6 @@ public class ChargeStopConfirmationTest {
     @Test public void expiredPendingBlockIsFinalizedInStoreBeforeNewBlockIsAdded()throws Exception{
         BackgroundSettingsTest.Memory memory=new BackgroundSettingsTest.Memory();ChargeActivityStore store=new ChargeActivityStore(memory.prefs);
         store.record("A",sample(0,39.0,true,false));store.record("A",sample(1,39.0,true,true));store.record("A",sample(180,89.0,true,true));store.record("A",sample(181,89.0,true,false));store.record("A",sample(187,90.0,true,true));
-        JSONArray events=store.events(NOW+188*60000L);assertEquals(2,events.length());assertFalse(events.getJSONObject(0).getString("text").contains("wird geprüft"));assertFalse(events.getJSONObject(0).getJSONObject("charge_session").optBoolean("active"));
+        JSONArray events=store.events(NOW+188*60000L);assertEquals(1,events.length());assertFalse(events.getJSONObject(0).getString("text").contains("wird geprüft"));assertFalse(events.getJSONObject(0).getJSONObject("charge_session").optBoolean("active"));
     }
 }

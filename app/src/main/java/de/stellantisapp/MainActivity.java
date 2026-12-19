@@ -122,7 +122,7 @@ public final class MainActivity extends Activity {
                 boolean saved = client.hasSession();
                 StellantisClient.Vehicle remembered=saved?new BackgroundSettings(this).selected():null;
                 List<BatteryHistory.Point> storedHistory=new ArrayList<>();
-                if(remembered!=null)try{storedHistory=history.range(remembered.id,historyRange);}catch(Exception ignored){}
+                if(remembered!=null)try{history.recoverCharges(remembered.id,System.currentTimeMillis());storedHistory=history.range(remembered.id,historyRange);}catch(Exception ignored){}
                 List<BatteryHistory.Point> restoredHistory=storedHistory;
                 try{remoteReady = remoteAuthorization.enrolled();}catch(Exception ignored){remoteReady=false;}
                 return () -> {

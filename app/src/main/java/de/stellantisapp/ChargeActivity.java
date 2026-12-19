@@ -84,7 +84,7 @@ final class ChargeActivity {
                 if(!afterEndSignal||resuming||ending){
                     if(!session.has("start_level")){session.put("start_level",o.level);session.put("partial",true);}
                     if((stopSample||ending)&&session.has("last_level")&&o.level<session.optDouble("last_level"))session.put("partial",true);
-                    else session.put("last_level",o.level);
+                    else session.put("last_level",o.level).put("last_at",o.at);
                 }
             }
             if(ending){
@@ -101,7 +101,8 @@ final class ChargeActivity {
         String reason=Boolean.FALSE.equals(o.plugged)?t("Laden beendet; Ladekabel ist abgezogen.","Charging ended; cable is disconnected."):"Finished".equals(o.status)&&o.limit80&&o.level!=null&&o.level>=80?t("Laden abgeschlossen; 80-%-Ladegrenze war aktiviert.","Charging completed; the 80% charge limit was enabled."):t("Laden beendet – vom Fahrzeug gemeldet.","Charging ended – reported by the vehicle.");
         events.add(reason+" "+values(session)+(session.optBoolean("partial")?t(" Erfassung unvollständig."," Recording incomplete."):""));
     }
-    String summary(){JSONObject session=state.optJSONObject("session");if(session==null)return "";
+    String summary(){return summary(state.optJSONObject("session"));}
+    static String summary(JSONObject session){if(session==null)return "";
         return (session.optBoolean("active")?t("Aktuelle Ladung: ","Current charge: "):t("Letzte Ladung: ","Last charge: "))+values(session);
     }
     private static String values(JSONObject session){

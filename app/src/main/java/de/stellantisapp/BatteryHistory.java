@@ -34,6 +34,16 @@ final class BatteryHistory extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{if(db.update("readings",row,"vehicle=? AND minute=?",new String[]{vehicle,Long.toString(snapshot.receivedAt/60000)})==0)db.insertOrThrow("readings",null,row);db.setTransactionSuccessful();}
         finally{db.endTransaction();}
+        try{recoverCharges(vehicle,snapshot.receivedAt);}catch(RuntimeException ignored){/* A summary failure must not invalidate stored readings. */}
+    }
+    List<Point> rawRecent(String vehicle,long now){
+        List<Point> points=new ArrayList<>();long since=now-7L*24*60*60*1000;
+        try(Cursor cursor=getReadableDatabase().rawQuery("SELECT observed,level,charging FROM readings WHERE vehicle=? AND observed>=? AND observed<=? ORDER BY minute",new String[]{vehicle,Long.toString(since),Long.toString(now)})){while(cursor.moveToNext())points.add(point(cursor));}
+        return points;
+    }
+    void recoverCharges(String vehicle,long now){
+        long gap=Math.max(30L,new BackgroundSettings(appContext).minutes()*2L)*60000;
+        new ChargeActivityStore(appContext).recover(vehicle,rawRecent(vehicle,now),now,gap);
     }
     static Boolean charging(VehicleSnapshot sample){
         if("InProgress".equals(sample.charging)&&!Boolean.FALSE.equals(sample.plugged))return true;

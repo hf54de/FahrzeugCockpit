@@ -45,4 +45,15 @@ public class BatteryHistoryTest {
         LocalDate day=LocalDate.now();long start=day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();history.record("car",charging(start,54,"InProgress"));history.record("car",snapshot(start+1000,55));history.close();
         try(BatteryHistory reopened=new BatteryHistory(context,"battery_history_test.db")){assertEquals(Boolean.TRUE,reopened.day("car",day).get(0).charging);assertEquals(55,reopened.day("car",day).get(0).level,0);reopened.record("car",charging(start+60000,80,"Finished"));assertEquals(Boolean.FALSE,reopened.day("car",day).get(1).charging);}
     }
+    @Test public void recoveryUsesRawStoredPointsWithoutChartAnchorsAndKeepsLastRealCharge()throws Exception{
+        long start=LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();String car="history-recovery-test";
+        int[] minutes={1,2,20,40,60,80,100,120,140,160,180,181,182,200,215,245,246,260};
+        int[] levels={39,39,44,50,56,63,70,76,82,88,89,89,89,91,91,91,91,91};
+        boolean[] active={false,true,true,true,true,true,true,true,true,true,true,false,true,false,false,true,false,false};
+        for(int i=0;i<minutes.length;i++)history.record(car,charging(start+minutes[i]*60000L,levels[i],active[i]?"InProgress":"Stopped"));
+        java.util.List<BatteryHistory.Point> raw=history.rawRecent(car,start+260*60000L);assertEquals(minutes.length,raw.size());assertEquals(start+60000L,raw.get(0).time);assertEquals(raw.get(0).time,raw.get(0).observedAt);
+        ChargeActivityStore store=new ChargeActivityStore(context);assertTrue(store.summary(car).contains("39 % → 91 %"));history.close();
+        try(BatteryHistory reopened=new BatteryHistory(context,"battery_history_test.db")){reopened.recoverCharges(car,start+260*60000L);assertTrue(new ChargeActivityStore(context).summary(car).contains("+52"));}
+    }
+
 }

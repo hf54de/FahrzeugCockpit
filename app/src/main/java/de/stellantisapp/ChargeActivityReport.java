@@ -10,10 +10,11 @@ import java.util.regex.*;
 final class ChargeActivityReport {
     static String format(JSONObject session){
         boolean en=AppText.english(),known=session.optBoolean("start_known"),active=session.optBoolean("active");
+        boolean recovered=session.optBoolean("history_recovered");
         long start=session.optLong("start_at"),end=session.optLong("end_at");
         boolean sameDay=date(start,"yyyyMMdd").equals(date(end,"yyyyMMdd"));
-        String begin=known?date(start,sameDay||active?"HH:mm":"dd.MM.yy HH:mm")+" · "+level(session,"start_level"):(en?"not recorded":"nicht erfasst");
-        String finish=active?(session.has("pending_stop_at")?(en?"being checked":"wird geprüft"):(en?"still charging":"läuft noch")):date(end,"HH:mm")+" · "+level(session,"last_level");
+        String begin=known||recovered?date(start,sameDay||active?"HH:mm":"dd.MM.yy HH:mm")+" · "+level(session,"start_level")+(!known?(en?" (recorded)":" (erfasst)"):""):(en?"not recorded":"nicht erfasst");
+        String finish=active?(session.has("pending_stop_at")?(en?"being checked":"wird geprüft"):(en?"still charging":"läuft noch")):!session.optBoolean("end_known",true)?(en?"not recorded":"nicht erfasst"):date(end,"HH:mm")+" · "+level(session,"last_level");
         String gain=en?"Increase unavailable":"Zuwachs nicht bestimmbar";
         if(session.has("start_level")&&session.has("last_level")){
             double change=session.optDouble("last_level")-session.optDouble("start_level");
