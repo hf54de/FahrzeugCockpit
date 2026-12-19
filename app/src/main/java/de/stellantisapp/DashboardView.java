@@ -137,7 +137,7 @@ final class DashboardView extends LinearLayout {
         });((RefreshScrollView)scroll).refreshing(working);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         LinearLayout body=column();body.setPadding(dp(8),dp(8),dp(8),dp(18));scroll.addView(body);page.addView(scroll);
         overview(body);history(body);location(body);status(body);
-        LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setPadding(dp(12),dp(9),dp(12),dp(9));information.addView(message);
+        LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setGravity(Gravity.CENTER);message.setPadding(dp(12),dp(9),dp(12),dp(9));information.addView(message);
         ((RefreshScrollView)scroll).restorePosition(scrollPosition);
     }
     private void overview(LinearLayout body) {
@@ -166,6 +166,7 @@ final class DashboardView extends LinearLayout {
         tile(first,"wake",AppText.text("Aufwecken"),false,true);tile(first,"charge",AppText.text("Laden Start"),data!=null&&"InProgress".equals(data.charging),true);tile(first,"stop",AppText.text("Laden Stopp"),data!=null&&!data.charging.isEmpty()&&!"InProgress".equals(data.charging),true);
         LinearLayout second=row(body);tile(second,"fan",AppText.text("Klima Start"),data!=null&&Boolean.TRUE.equals(data.conditioning),true);tile(second,"fanoff",AppText.text("Klima Stopp"),data!=null&&Boolean.FALSE.equals(data.conditioning),true);
         tile(second,"unlock",AppText.text("Öffnen"),data!=null&&"Unlocked".equals(data.locks),true);tile(second,"lock",AppText.english()?"Lock":"Schließen",data!=null&&("Locked".equals(data.locks)||"SuperLocked".equals(data.locks)),true);
+        LinearLayout actions=row(body);tile(actions,"horn",AppText.text("Hupe hupen"),false,true);tile(actions,"light",AppText.text("Finder-Licht (Blinken)"),false,true);
         LinearLayout details=card(body);title(details,AppText.text("Lade-Details"));
         Switch limitSwitch=new Switch(getContext());limitSwitch.setText(AppText.text("80-%-Ladegrenze"));limitSwitch.setTextColor(TEXT);limitSwitch.setTextSize(14);limitSwitch.setPadding(dp(18),dp(12),dp(18),dp(12));limitSwitch.setChecked(data!=null&&Boolean.TRUE.equals(data.chargeLimit80));
         limitSwitch.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{YELLOW,MUTED}));
@@ -223,7 +224,6 @@ final class DashboardView extends LinearLayout {
         detail(security,"door",AppText.text("Hintere Tür links"),door(data==null?"":data.rearLeft),false);
         detail(security,"door",AppText.text("Hintere Tür rechts"),door(data==null?"":data.rearRight),false);
         detail(security,"trunk",AppText.text("Kofferraum"),door(data==null?"":data.trunk),false);
-        LinearLayout actions=row(body);tile(actions,"horn",AppText.text("Hupe hupen"),false,true);tile(actions,"light",AppText.text("Finder-Licht (Blinken)"),false,true);
     }
     private void history(LinearLayout body){
         LinearLayout chart=card(body);title(chart,AppText.text("Batterieverlauf"));

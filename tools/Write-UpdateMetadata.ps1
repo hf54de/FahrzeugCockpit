@@ -46,7 +46,32 @@ if (Test-Path -LiteralPath $notesPath) {
         $notes[$language] = $lines
     }
     $value['notes'] = $notes
+    if ($release.PSObject.Properties.Name -contains 'history') {
+        $history = @($release.history)
+        if ($history.Count -gt 128) { throw 'Zu viele Eintraege im Aenderungsverlauf.' }
+        foreach ($entry in $history) {
+            if ($entry.versionCode -isnot [ValueType] -or [double]$entry.versionCode -ne [long]$entry.versionCode -or [long]$entry.versionCode -lt 1 -or [long]$entry.versionCode -gt $code -or $entry.topic -notin @('charging','controls','log','connection','updates') -or $entry.key -notmatch '^[a-z0-9-]{1,40}$') { throw 'Ungueltiger Aenderungsverlauf.' }
+            foreach ($language in @('de','en')) {
+                $line = $entry.$language
+                if ($line -isnot [string] -or [string]::IsNullOrWhiteSpace($line) -or $line.Length -gt 160 -or $line -match '[\x00-\x1f\x7f]') { throw 'Ungueltiger Text im Aenderungsverlauf.' }
+            }
+        }
+        $value['history'] = $history
+        if ($release.PSObject.Properties.Name -contains 'summaries') {
+            $summaries = [ordered]@{}
+            foreach ($topic in $release.summaries.PSObject.Properties) {
+                if ($topic.Name -notin @('charging','controls','log','connection','updates')) { throw 'Unbekanntes Thema im Aenderungsverlauf.' }
+                foreach ($language in @('de','en')) {
+                    $line = $topic.Value.$language
+                    if ($line -isnot [string] -or [string]::IsNullOrWhiteSpace($line) -or $line.Length -gt 160 -or $line -match '[\x00-\x1f\x7f]') { throw 'Ungueltige Themenzusammenfassung.' }
+                }
+                $summaries[$topic.Name] = $topic.Value
+            }
+            $value['summaries'] = $summaries
+        }
+    }
 }
-$json = ($value | ConvertTo-Json -Depth 6) + "`n"
+$json = ($value | ConvertTo-Json -Depth 6 -Compress) + "`n"
+if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 16384) { throw 'Versionsdatei ist zu gross. Aenderungsverlauf kompakter formulieren.' }
 [IO.File]::WriteAllText($manifest,$json,[Text.UTF8Encoding]::new($false))
 Write-Host ('APK und Versionsdatei bereit: FahrzeugCockpit ' + $name)

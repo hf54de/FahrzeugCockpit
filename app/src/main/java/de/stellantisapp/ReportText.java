@@ -17,6 +17,7 @@ final class ReportText {
                 ||line.equals("Letzter manueller Fernbefehl")||line.equals("Last manual remote command")||line.equals("Anmeldung und Fernsteuerung")||line.equals("Sign-in and remote control")
                 ||line.equals("Hintergrundaufzeichnung")||line.equals("Background recording")||line.equals("Ladeüberwachung")||line.equals("Charge monitoring"))
                 result.setSpan(new StyleSpan(Typeface.BOLD),start,start+line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if(ChargeActivityReport.isChargeLine(line))result.setSpan(new android.text.style.ForegroundColorSpan(0xffef5350),start,start+line.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             start+=line.length()+1;
         }
         return result;

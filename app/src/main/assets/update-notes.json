@@ -1,16 +1,211 @@
 {
-  "versionCode": 64,
-  "versionName": "0.4.46",
+  "versionCode": 65,
+  "versionName": "0.4.47",
   "notes": {
     "de": [
-      "Batterieverlauf und Datumsauswahl stehen jetzt direkt unter den Lade-Details und vor der Parkplatzkarte.",
-      "Die aktuelle oder letzte Ladung wird unmittelbar über der Kurve angezeigt; die zusätzliche Hinweiszeile entfällt.",
-      "Die Spitze aktiver Ladeabschnitte bleibt vollständig rot."
+      "Laden und Verlauf übersichtlicher, Ladephasen dauerhaft rot markiert.",
+      "Ladevorgänge als rote Protokollblöcke mit Beginn, Ende und Zuwachs.",
+      "Menü und Diagnose bleiben erreichbar; Verbindungswarnungen sind deutlicher."
     ],
     "en": [
-      "Battery history and date selection now appear directly below charge details and before the parking map.",
-      "The current or last charge is shown immediately above the plot; the additional notice has been removed.",
-      "The tip of active charging sections stays fully red."
+      "Clearer charging details and history, with charging phases permanently marked in red.",
+      "Red charging-log blocks show the start, end and charge increase.",
+      "Menu and diagnostics remain accessible, with clearer connection warnings."
     ]
+  },
+  "history": [
+    {
+      "versionCode": 49,
+      "topic": "charging",
+      "key": "outliers",
+      "de": "Ausreißer nach unten besser erkannt",
+      "en": "Improved recognition of downward outliers"
+    },
+    {
+      "versionCode": 50,
+      "topic": "log",
+      "key": "actions",
+      "de": "Protokoll teilen, speichern und nach Rückfrage löschen",
+      "en": "Share, save and clear the log after confirmation"
+    },
+    {
+      "versionCode": 51,
+      "topic": "controls",
+      "key": "compact",
+      "de": "Kompaktere Standort-, Status- und Einstellungsanzeigen",
+      "en": "More compact location, status and settings"
+    },
+    {
+      "versionCode": 51,
+      "topic": "controls",
+      "key": "refresh",
+      "de": "Aktualisieren durch Herunterziehen",
+      "en": "Pull down to refresh"
+    },
+    {
+      "versionCode": 52,
+      "topic": "controls",
+      "key": "location",
+      "de": "Standortzeit und Koordinaten zentriert",
+      "en": "Centered location time and coordinates"
+    },
+    {
+      "versionCode": 53,
+      "topic": "updates",
+      "key": "browser",
+      "de": "APK-Download im Browser, manuelle Installation",
+      "en": "Browser APK downloads and manual installation"
+    },
+    {
+      "versionCode": 54,
+      "topic": "controls",
+      "key": "led",
+      "de": "Rechte LED blinkt bei Abrufen und Fernbefehlen",
+      "en": "Right LED flashes during fetches and remote commands"
+    },
+    {
+      "versionCode": 58,
+      "topic": "charging",
+      "key": "touch",
+      "de": "Kurvendetails bei Berührung zentriert über der Grafik",
+      "en": "Touch details centered above the plot"
+    },
+    {
+      "versionCode": 59,
+      "topic": "connection",
+      "key": "cached",
+      "de": "Gespeichertes Fahrzeug und Werte bei Abruffehlern sichtbar",
+      "en": "Cached vehicle and values remain visible after failed requests"
+    },
+    {
+      "versionCode": 60,
+      "topic": "connection",
+      "key": "retry",
+      "de": "Keine Befehlswiederholung nach Ablehnung oder fehlgeschlagener Statusprüfung",
+      "en": "No command resends after rejection or failed status checks"
+    },
+    {
+      "versionCode": 60,
+      "topic": "connection",
+      "key": "backoff",
+      "de": "Längere Abrufpausen bei Serverfehlern; Aufzeichnung bleibt an",
+      "en": "Longer retry pauses after server errors; recording stays on"
+    },
+    {
+      "versionCode": 61,
+      "topic": "log",
+      "key": "commands",
+      "de": "Tageszähler für gesendete Befehle und sieben Tage Befehlsereignisse",
+      "en": "Daily transmitted-command counts and seven days of command events"
+    },
+    {
+      "versionCode": 61,
+      "topic": "controls",
+      "key": "soh",
+      "de": "Doppelte SOH-Anzeigen entfernt",
+      "en": "Duplicate SOH displays removed"
+    },
+    {
+      "versionCode": 62,
+      "topic": "charging",
+      "key": "summary",
+      "de": "Aktuelle oder letzte Ladung mit erfasstem Zuwachs",
+      "en": "Current or last charge with recorded increase"
+    },
+    {
+      "versionCode": 62,
+      "topic": "connection",
+      "key": "startup",
+      "de": "Gespeicherte Anmeldung vor Anzeige der Anmeldeseite prüfen",
+      "en": "Check saved sign-in before displaying the login screen"
+    },
+    {
+      "versionCode": 62,
+      "topic": "connection",
+      "key": "fetch",
+      "de": "Fahrzeugdaten vor Zusatzabfragen; langsame Anfragen protokolliert",
+      "en": "Vehicle data before supplementary requests; slow requests logged"
+    },
+    {
+      "versionCode": 63,
+      "topic": "charging",
+      "key": "red",
+      "de": "Ladephasen dauerhaft rot markiert",
+      "en": "Charging phases permanently marked in red"
+    },
+    {
+      "versionCode": 63,
+      "topic": "controls",
+      "key": "menu",
+      "de": "Menü, Hilfe und Protokolle während Abrufen erreichbar",
+      "en": "Menu, help and logs remain accessible during requests"
+    },
+    {
+      "versionCode": 63,
+      "topic": "connection",
+      "key": "warning",
+      "de": "Verbindungswarnung unter dem Ladestand und rote linke LED",
+      "en": "Connection warning below charge level and red left LED"
+    },
+    {
+      "versionCode": 64,
+      "topic": "charging",
+      "key": "position",
+      "de": "Verlauf und Datumsauswahl vor der Parkplatzkarte",
+      "en": "History and date selection above the parking map"
+    },
+    {
+      "versionCode": 64,
+      "topic": "charging",
+      "key": "summary",
+      "de": "Aktuelle oder letzte Ladung unmittelbar über der Kurve",
+      "en": "Current or last charge immediately above the plot"
+    },
+    {
+      "versionCode": 64,
+      "topic": "charging",
+      "key": "red",
+      "de": "Ladephasen einschließlich Spitze dauerhaft rot",
+      "en": "Charging phases including the tip permanently red"
+    },
+    {
+      "versionCode": 65,
+      "topic": "controls",
+      "key": "horn",
+      "de": "Hupe und Finder-Licht unter den Fernsteuerungstasten",
+      "en": "Horn and finder light below the remote controls"
+    },
+    {
+      "versionCode": 65,
+      "topic": "controls",
+      "key": "compact",
+      "de": "Untere Statusmeldungen zentriert",
+      "en": "Bottom status messages centered"
+    },
+    {
+      "versionCode": 65,
+      "topic": "log",
+      "key": "charging",
+      "de": "Rote Ladeblöcke mit Beginn, Ende und Zuwachs",
+      "en": "Red charging blocks with start, end and increase"
+    }
+  ],
+  "summaries": {
+    "charging": {
+      "de": "Übersichtlicher Verlauf mit roten Ladephasen, Kurvendetails und erfasstem Ladezuwachs",
+      "en": "Clearer history with red charging phases, touch details and recorded charge increase"
+    },
+    "controls": {
+      "de": "Kompaktere Anzeigen, zentrierte Statusmeldungen und leichter erreichbare Menüs und Fernsteuerung",
+      "en": "More compact displays, centered status messages and easier access to menus and remote controls"
+    },
+    "log": {
+      "de": "Tägliche Befehlszähler, sieben Tage Befehlsereignisse und rote Ladeblöcke; Teilen, Speichern und Löschen",
+      "en": "Daily command counts, seven days of command events and red charge blocks; share, save and clear"
+    },
+    "connection": {
+      "de": "Gespeicherte Daten bei Fehlern, vorsichtigere Wiederholungen, schnellere Anzeige und klarere Warnungen",
+      "en": "Cached data during failures, more cautious retries, faster display and clearer warnings"
+    }
   }
 }

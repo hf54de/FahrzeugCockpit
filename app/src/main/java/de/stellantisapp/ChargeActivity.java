@@ -46,7 +46,7 @@ final class ChargeActivity {
         boolean ending=runNew&&Boolean.FALSE.equals(o.running)&&Boolean.TRUE.equals(oldRun);
         if(starting){
             boolean partial=oldRun==null||previousRunAt<=0||o.at-previousRunAt>CLOSE||!o.dated||o.observedAt-o.at>CLOSE||o.level==null;
-            session=new JSONObject().put("active",true).put("start_at",o.at).put("partial",partial);
+            session=new JSONObject().put("id",java.util.UUID.randomUUID().toString()).put("start_known",Boolean.FALSE.equals(oldRun)&&o.dated).put("active",true).put("start_at",o.at).put("partial",partial);
             if(o.level!=null)session.put("start_level",o.level).put("last_level",o.level);
             else if(state.has("level")&&Math.abs(o.at-state.optLong("level_at"))<=CLOSE)session.put("start_level",state.getDouble("level")).put("last_level",state.getDouble("level"));
             state.put("session",session);

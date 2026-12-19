@@ -56,4 +56,30 @@ public class UpdateInfoTest {
         assertTrue(info.downloadUrl().startsWith("https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk?sha="));
     }
 
+    private JSONObject entry(long version,String topic,String key,String de,String en)throws Exception{return new JSONObject().put("versionCode",version).put("topic",topic).put("key",key).put("de",de).put("en",en);}
+    @Test public void skippedVersionsAreGroupedAndRepeatedKeysUseLatestDescription()throws Exception{
+        org.json.JSONArray history=new org.json.JSONArray().put(entry(30,"charging","curve","Alte Kurve","Old curve")).put(entry(31,"log","charge","Ladevorgänge","Charging sessions")).put(entry(32,"charging","curve","Neue Kurve","New curve")).put(entry(33,"charging","summary","Ladezuwachs","Charge increase")).put(entry(34,"controls","future","Zukunft","Future"));
+        UpdateInfo info=UpdateInfo.parse(manifest().put("history",history).toString());
+        assertEquals("• Laden und Verlauf: Neue Kurve; Ladezuwachs\n• Protokoll: Ladevorgänge",info.notes(29,false));
+        assertEquals("• Charging and history: New curve; Charge increase",info.notes(31,true));
+        assertEquals("• Laden und Verlauf: Ladezuwachs",info.notes(32,false));assertFalse(info.notes(29,false).contains("Zukunft"));
+    }
+    @Test public void invalidOptionalHistoryFallsBackToReviewedNotes()throws Exception{
+        JSONObject input=manifest().put("notes",new JSONObject().put("de",new org.json.JSONArray().put("Übersicht")));
+        assertEquals("• Übersicht",UpdateInfo.parse(input.put("history","wrong").toString()).notes(20,false));
+        org.json.JSONArray bad=new org.json.JSONArray().put(entry(33,"log","bad","Bad\nInjected","Bad\nInjected")).put(entry(33,"unknown","topic","Text","Text"));
+        assertEquals("• Übersicht",UpdateInfo.parse(input.put("history",bad).toString()).notes(20,false));
+    }
+    @Test public void historyTranslationFallbackAndInstalledBoundary()throws Exception{
+        JSONObject input=manifest().put("history",new org.json.JSONArray().put(entry(33,"log","charge","","Charging sessions")));
+        UpdateInfo info=UpdateInfo.parse(input.toString());assertEquals("• Protokoll: Charging sessions",info.notes(32,false));assertEquals("",info.notes(33,true));
+    }
+
+    @Test public void manySkippedChangesUseShortTopicSummary()throws Exception{
+        org.json.JSONArray history=new org.json.JSONArray();for(int i=0;i<8;i++)history.put(entry(30+i%4,"connection","key-"+i,"Eine ausführliche Änderung am Verbindungsaufbau "+i,"A detailed connection change "+i));
+        JSONObject input=manifest().put("history",history).put("summaries",new JSONObject().put("connection",new JSONObject().put("de","Stabilere Verbindung und klare Warnungen").put("en","More reliable connection and clearer warnings")));
+        assertEquals("• Verbindung: Stabilere Verbindung und klare Warnungen",UpdateInfo.parse(input.toString()).notes(29,false));
+        String recent=UpdateInfo.parse(input.toString()).notes(32,false);assertTrue(recent.contains("key-")==false);assertTrue(recent.contains("Änderung"));assertFalse(recent.contains("Stabilere"));
+    }
+
 }

@@ -74,7 +74,7 @@ public class ChargeActivityTest {
         BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();ChargeActivityStore store=new ChargeActivityStore(m.prefs);
         store.record("A",sample(0,54.0,true,true));store.record("A",sample(1,80.0,true,false));store.record("B",sample(1,65.0,true,true));
         assertTrue(store.summary("A").contains("54 % → 80 %"));assertTrue(store.summary("B").contains("65 % → 65 %"));assertFalse(m.disk.containsKey("command_counts"));
-        assertEquals(3,store.events(NOW+120000).length());assertTrue(store.clearEvents());assertEquals(0,store.events(NOW+120000).length());assertTrue(store.summary("A").contains("54 % → 80 %"));
+        assertEquals(2,store.events(NOW+120000).length());assertTrue(store.clearEvents());assertEquals(0,store.events(NOW+120000).length());assertTrue(store.summary("A").contains("54 % → 80 %"));
         assertEquals(0,store.events(NOW+8L*24*60*60*1000).length());
     }
 }

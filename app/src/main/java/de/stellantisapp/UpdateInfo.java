@@ -12,9 +12,37 @@ final class UpdateInfo {
     static final String MANIFEST_URL="https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/version.json";
     final long code;final String name,sha256;
     private final String germanNotes,englishNotes;
+    private org.json.JSONArray history;
+    private JSONObject summaries;
     UpdateInfo(long code,String name,String sha256){this(code,name,sha256,"","");}
     private UpdateInfo(long code,String name,String sha256,String germanNotes,String englishNotes){this.code=code;this.name=name;this.sha256=sha256;this.germanNotes=germanNotes;this.englishNotes=englishNotes;}
     String notes(boolean english){String primary=english?englishNotes:germanNotes;return primary.isEmpty()?(english?germanNotes:englishNotes):primary;}
+    String notes(long installed,boolean english){
+        if(history==null)return notes(english);
+        String[] topics={"charging","controls","log","connection","updates"};
+        String[] de={"Laden und Verlauf","Bedienung","Protokoll","Verbindung","Updates"};
+        String[] en={"Charging and history","Controls","Log","Connection","Updates"};
+        StringBuilder result=new StringBuilder();
+        for(int topic=0;topic<topics.length;topic++){
+            java.util.Map<String,JSONObject> selected=new java.util.TreeMap<>();
+            for(int i=0;i<Math.min(history.length(),128);i++){
+                JSONObject item=history.optJSONObject(i);if(item==null)continue;
+                Object raw=item.opt("versionCode");if(!(raw instanceof Number))continue;
+                long version=((Number)raw).longValue();String key=item.optString("key");
+                if(((Number)raw).doubleValue()!=version||version<1||version<=installed||version>code||!topics[topic].equals(item.optString("topic"))||!key.matches("[a-z0-9-]{1,40}")||historyText(item,english).isEmpty())continue;
+                JSONObject previous=selected.get(key);if(previous==null||previous.optLong("versionCode")<=version)selected.put(key,item);
+            }
+            if(selected.isEmpty())continue;
+            if(result.length()>0)result.append("\n");result.append("• ").append(english?en[topic]:de[topic]).append(": ");
+            StringBuilder detail=new StringBuilder();for(JSONObject item:selected.values()){if(detail.length()>0)detail.append("; ");detail.append(historyText(item,english));}
+            JSONObject summary=summaries==null?null:summaries.optJSONObject(topics[topic]);
+            String compact=summary==null?"":historyText(summary,english);
+            result.append(detail.length()>260&&!compact.isEmpty()?compact:detail);
+        }
+        return result.length()==0?notes(english):result.toString();
+    }
+    private static String historyText(JSONObject item,boolean english){String text=cleanHistoryText(item.opt(english?"en":"de"));return text.isEmpty()?cleanHistoryText(item.opt(english?"de":"en")):text;}
+    private static String cleanHistoryText(Object raw){if(!(raw instanceof String))return "";String text=((String)raw).trim();return text.isEmpty()||text.length()>160||text.matches("(?s).*[\\p{Cntrl}].*")?"":text;}
     private static String notes(JSONObject json,String language){
         JSONObject translations=json.optJSONObject("notes");org.json.JSONArray lines=translations==null?null:translations.optJSONArray(language);
         if(lines==null)return "";
@@ -33,7 +61,7 @@ final class UpdateInfo {
         if(!(rawCode instanceof Number))throw new IOException("Invalid version code");
         long code=((Number)rawCode).longValue();
         if(code<1||code>2100000000||((Number)rawCode).doubleValue()!=code||!name.matches("[A-Za-z0-9._-]{1,40}")||!hash.matches("[a-fA-F0-9]{64}")||!APK_URL.equals(json.getString("apkUrl")))throw new IOException("Invalid update manifest");
-        return new UpdateInfo(code,name,hash.toLowerCase(Locale.ROOT),notes(json,"de"),notes(json,"en"));
+        UpdateInfo info=new UpdateInfo(code,name,hash.toLowerCase(Locale.ROOT),notes(json,"de"),notes(json,"en"));info.history=json.optJSONArray("history");info.summaries=json.optJSONObject("summaries");return info;
     }
     boolean newerThan(long installed){return code>installed;}
     String downloadUrl(){return APK_URL+"?sha="+sha256;}

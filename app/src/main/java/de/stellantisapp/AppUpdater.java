@@ -43,7 +43,7 @@ final class AppUpdater {
                 ui(()->{done();if(cancelled)return;if(!info.newerThan(installed)){message(AppText.text("Die App ist aktuell.")+"\nVersion "+AppVersion.name(activity));return;}
                     new AlertDialog.Builder(activity).setTitle(AppText.text("Update verfügbar"))
                         .setMessage(AppText.text("Neue Version: ")+info.name+"\n"+AppText.text("Installierte Version: ")+AppVersion.name(activity)
-                            +(info.notes(AppText.english()).isEmpty()?"":"\n\n"+(AppText.english()?"Changes in this version:":"Änderungen in dieser Version:")+"\n"+info.notes(AppText.english()))
+                            +(info.notes(installed,AppText.english()).isEmpty()?"":"\n\n"+(AppText.english()?"Changes since your version:":"Änderungen seit deiner Version:")+"\n"+info.notes(installed,AppText.english()))
                             +"\n\n"+AppText.text("Der Download öffnet sich im Browser. Öffne anschließend die heruntergeladene APK und installiere sie über die vorhandene App, ohne vorher zu deinstallieren."))
                         .setNegativeButton(AppText.text("Abbrechen"),null).setPositiveButton(AppText.text("Download im Browser"),(d,w)->openDownload(info)).show();});
             }catch(Exception error){ui(()->{done();if(!cancelled)message(AppText.text("Die Updateprüfung ist fehlgeschlagen. Bitte die Internetverbindung prüfen und später erneut versuchen."));});}
