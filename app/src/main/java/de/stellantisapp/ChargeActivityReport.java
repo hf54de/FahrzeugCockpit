@@ -13,7 +13,7 @@ final class ChargeActivityReport {
         long start=session.optLong("start_at"),end=session.optLong("end_at");
         boolean sameDay=date(start,"yyyyMMdd").equals(date(end,"yyyyMMdd"));
         String begin=known?date(start,sameDay||active?"HH:mm":"dd.MM.yy HH:mm")+" · "+level(session,"start_level"):(en?"not recorded":"nicht erfasst");
-        String finish=active?(en?"still charging":"läuft noch"):date(end,"HH:mm")+" · "+level(session,"last_level");
+        String finish=active?(session.has("pending_stop_at")?(en?"being checked":"wird geprüft"):(en?"still charging":"läuft noch")):date(end,"HH:mm")+" · "+level(session,"last_level");
         String gain=en?"Increase unavailable":"Zuwachs nicht bestimmbar";
         if(session.has("start_level")&&session.has("last_level")){
             double change=session.optDouble("last_level")-session.optDouble("start_level");

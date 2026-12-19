@@ -22,18 +22,23 @@ final class ChargeActivityStore {
             List<String> changes=activity.observe(observation);String saved=activity.state.toString();if(saved.equals(old)&&changes.isEmpty())return;
             JSONArray events=storedEvents(observation.observedAt);
             for(String text:changes)if(text.startsWith("Ladekabel ")||text.startsWith("Charging cable "))events.put(new JSONObject().put("time",observation.observedAt).put("text",DiagnosticData.text("Ladeereignis: ","Charging event: ")+text));
+            for(JSONObject completed:activity.completedSessions)upsert(events,completed,observation.observedAt);
             JSONObject session=activity.state.optJSONObject("session");
             JSONObject previous=new ChargeActivity(old).state.optJSONObject("session");
             if(session!=null&&(previous==null||!session.toString().equals(previous.toString()))){
                 if(!session.has("id"))session.put("id",java.util.UUID.randomUUID().toString());
-                String id=session.getString("id");
-                JSONObject item=new JSONObject().put("time",session.optLong(session.optBoolean("active")?"start_at":"end_at",observation.observedAt)).put("recorded_at",observation.observedAt).put("session_id",id).put("charge_session",new JSONObject(session.toString()));
-                boolean replaced=false;for(int i=0;i<events.length();i++)if(id.equals(events.getJSONObject(i).optString("session_id"))){events.put(i,item);replaced=true;break;}
-                if(!replaced)events.put(item);
+                upsert(events,session,observation.observedAt);
             }
             saved=activity.state.toString();
             prefs.edit().putString(key,saved).putString("events",events.toString()).apply();
         }catch(Exception ignored){/* Recording must never invalidate a successful vehicle response. */}}
+    }
+    private static void upsert(JSONArray events,JSONObject session,long observedAt)throws Exception{
+        if(!session.has("id"))session.put("id",java.util.UUID.randomUUID().toString());
+        String id=session.getString("id");
+        JSONObject item=new JSONObject().put("time",session.optLong(session.optBoolean("active")?"start_at":"end_at",observedAt)).put("recorded_at",observedAt).put("session_id",id).put("charge_session",new JSONObject(session.toString()));
+        for(int i=0;i<events.length();i++)if(id.equals(events.getJSONObject(i).optString("session_id"))){events.put(i,item);return;}
+        events.put(item);
     }
     String summary(String vehicle){synchronized(LOCK){return new ChargeActivity(prefs.getString("vehicle:"+vehicle,"{}")).summary();}}
     private JSONArray storedEvents(long now){JSONArray kept=new JSONArray();try{JSONArray saved=new JSONArray(prefs.getString("events","[]"));for(int i=0;i<saved.length();i++){JSONObject item=saved.optJSONObject(i);if(item!=null&&item.optLong("recorded_at",item.optLong("time"))>=now-WEEK)kept.put(item);}}catch(Exception ignored){}return kept;}

@@ -31,9 +31,10 @@ final class ChargeActivity {
         private static int integer(JSONObject object,String key){Object value=object.opt(key);return value instanceof Number?((Number)value).intValue():-1;}
     }
     final JSONObject state;
+    final List<JSONObject> completedSessions=new ArrayList<>();
     ChargeActivity(String saved){JSONObject parsed;try{parsed=new JSONObject(saved);}catch(Exception bad){parsed=new JSONObject();}state=parsed;}
     List<String> observe(Observation o)throws Exception{
-        List<String> events=new ArrayList<>();if(o==null||o.at<=0||o.at>o.observedAt+CLOSE)return events;
+        completedSessions.clear();List<String> events=new ArrayList<>();if(o==null||o.at<=0||o.at>o.observedAt+CLOSE)return events;
         boolean plugNew=o.plugged!=null&&(!state.has("plugged")||o.at>state.optLong("plug_at"));
         boolean runNew=o.running!=null&&(!state.has("running")||o.at>state.optLong("run_at"));
         boolean levelNew=o.level!=null&&(!state.has("level")||o.at>state.optLong("level_at"));
@@ -44,6 +45,29 @@ final class ChargeActivity {
         JSONObject session=state.optJSONObject("session");
         boolean starting=runNew&&Boolean.TRUE.equals(o.running)&&!Boolean.TRUE.equals(oldRun);
         boolean ending=runNew&&Boolean.FALSE.equals(o.running)&&Boolean.TRUE.equals(oldRun);
+        boolean stopSample=ending,resuming=false;
+        long endAt=o.at;
+        boolean unplugged=plugNew&&Boolean.FALSE.equals(o.plugged);
+        boolean definiteEnd=unplugged||runNew&&"Finished".equals(o.status);
+        long pending=session==null?0:session.optLong("pending_stop_at");
+        if(session!=null&&session.optBoolean("active")&&pending>0){
+            if(unplugged||runNew&&Boolean.FALSE.equals(o.running)){
+                ending=true;
+                // Keep the first observed stop time unless a later level proves more charging.
+                endAt=levelNew&&session.has("last_level")&&o.level>session.optDouble("last_level")?o.at:pending;
+            }else if(starting){
+                resuming=o.at-pending<=CLOSE&&Boolean.TRUE.equals(oldPlug)&&Boolean.TRUE.equals(o.plugged)
+                    &&(!levelNew||!session.has("last_level")||o.level>=session.optDouble("last_level"));
+                if(resuming){starting=false;session.remove("pending_stop_at");}
+                else{
+                    finish(session,pending,o,events);
+                    completedSessions.add(new JSONObject(session.toString()));
+                }
+            }
+        }else if(session!=null&&ending&&!definiteEnd){
+            // A single Stopped/Disconnected status may be transient. No extra server request.
+            session.put("pending_stop_at",o.at);ending=false;
+        }
         if(starting){
             boolean partial=oldRun==null||previousRunAt<=0||o.at-previousRunAt>CLOSE||!o.dated||o.observedAt-o.at>CLOSE||o.level==null;
             session=new JSONObject().put("id",java.util.UUID.randomUUID().toString()).put("start_known",Boolean.FALSE.equals(oldRun)&&o.dated).put("active",true).put("start_at",o.at).put("partial",partial);
@@ -57,22 +81,25 @@ final class ChargeActivity {
             if(!o.dated)session.put("partial",true);
             if(levelNew&&o.at>=session.optLong("start_at")){
                 boolean afterEndSignal=state.has("running")&&!state.optBoolean("running")&&!starting;
-                if(!afterEndSignal){
+                if(!afterEndSignal||resuming||ending){
                     if(!session.has("start_level")){session.put("start_level",o.level);session.put("partial",true);}
-                    if(ending&&session.has("last_level")&&o.level<session.optDouble("last_level"))session.put("partial",true);
+                    if((stopSample||ending)&&session.has("last_level")&&o.level<session.optDouble("last_level"))session.put("partial",true);
                     else session.put("last_level",o.level);
                 }
             }
             if(ending){
-                session.put("active",false).put("end_at",o.at);
                 if(!levelNew||o.level==null)session.put("partial",true);
-                String reason=Boolean.FALSE.equals(o.plugged)?t("Laden beendet; Ladekabel ist abgezogen.","Charging ended; cable is disconnected."):"Finished".equals(o.status)&&o.limit80&&o.level!=null&&o.level>=80?t("Laden abgeschlossen; 80-%-Ladegrenze war aktiviert.","Charging completed; the 80% charge limit was enabled."):t("Laden beendet – vom Fahrzeug gemeldet.","Charging ended – reported by the vehicle.");
-                events.add(reason+" "+values(session)+(session.optBoolean("partial")?t(" Erfassung unvollständig."," Recording incomplete."):""));
+                finish(session,endAt,o,events);
             }
         }
         if(runNew)state.put("running",o.running).put("run_at",o.at);
         if(levelNew)state.put("level",o.level).put("level_at",o.at);
         return events;
+    }
+    private static void finish(JSONObject session,long at,Observation o,List<String> events)throws Exception{
+        session.remove("pending_stop_at");session.put("active",false).put("end_at",at);
+        String reason=Boolean.FALSE.equals(o.plugged)?t("Laden beendet; Ladekabel ist abgezogen.","Charging ended; cable is disconnected."):"Finished".equals(o.status)&&o.limit80&&o.level!=null&&o.level>=80?t("Laden abgeschlossen; 80-%-Ladegrenze war aktiviert.","Charging completed; the 80% charge limit was enabled."):t("Laden beendet – vom Fahrzeug gemeldet.","Charging ended – reported by the vehicle.");
+        events.add(reason+" "+values(session)+(session.optBoolean("partial")?t(" Erfassung unvollständig."," Recording incomplete."):""));
     }
     String summary(){JSONObject session=state.optJSONObject("session");if(session==null)return "";
         return (session.optBoolean("active")?t("Aktuelle Ladung: ","Current charge: "):t("Letzte Ladung: ","Last charge: "))+values(session);

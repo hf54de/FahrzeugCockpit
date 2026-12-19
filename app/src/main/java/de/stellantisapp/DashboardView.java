@@ -212,7 +212,7 @@ final class DashboardView extends LinearLayout {
             TextView timestamp=label(DashboardInfo.location(data.positionAt,data.latitude,data.longitude),11,MUTED);timestamp.setPadding(dp(12),dp(10),dp(12),dp(8));timestamp.setGravity(Gravity.CENTER);timestamp.setMaxLines(1);timestamp.setHorizontallyScrolling(false);timestamp.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,android.util.TypedValue.COMPLEX_UNIT_SP);card.addView(timestamp,new LayoutParams(-1,-2));
             TextView external=label(AppText.text("In Karten-App öffnen ↗"),14,TEXT);external.setGravity(Gravity.CENTER);external.setPadding(0,dp(14),0,dp(16));card.addView(external);external.setOnClickListener(v->listener.openMap(data.latitude,data.longitude));
         }
-        TextView hint=label(AppText.text("Die Karte zeigt den zuletzt vom Fahrzeughersteller gemeldeten Standort. Sie lädt Karten von OpenStreetMap."),12,MUTED);hint.setPadding(dp(12),dp(10),dp(12),dp(10));body.addView(hint);
+        TextView hint=label(AppText.text("Die Karte zeigt den zuletzt vom Fahrzeughersteller gemeldeten Standort. Sie lädt Karten von OpenStreetMap."),12,MUTED);hint.setGravity(Gravity.CENTER);hint.setPadding(dp(12),dp(10),dp(12),dp(10));body.addView(hint);
     }
     private void status(LinearLayout body) {
         LinearLayout security=card(body);title(security,AppText.text("Status & Sicherheit"));
@@ -227,7 +227,7 @@ final class DashboardView extends LinearLayout {
     }
     private void history(LinearLayout body){
         LinearLayout chart=card(body);title(chart,AppText.text("Batterieverlauf"));
-        chargeSummary=label("",12,MUTED);chargeSummary.setTag("charging_session_summary");chargeSummary.setPadding(dp(18),0,dp(18),dp(10));chart.addView(chargeSummary,new LayoutParams(-1,-2));updateChargeSummary();
+        chargeSummary=label("",12,MUTED);chargeSummary.setTag("charging_session_summary");chargeSummary.setGravity(Gravity.CENTER);chargeSummary.setPadding(dp(18),0,dp(18),dp(10));chart.addView(chargeSummary,new LayoutParams(-1,-2));updateChargeSummary();
         LayoutParams chartBounds=new LayoutParams(-1,dp(198+BatteryChart.DETAIL_LIFT_DP));chartBounds.topMargin=-dp(BatteryChart.DETAIL_LIFT_DP);
         chart.addView(new BatteryChart(getContext(),selectedRange,history),chartBounds);
         TextView clear=label(AppText.text("Batterieverlauf löschen"),14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
@@ -240,7 +240,7 @@ final class DashboardView extends LinearLayout {
         previous.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(-1)));
         next.setEnabled(selectedRange.to.isBefore(LocalDate.now()));
         next.setOnClickListener(v->listener.showHistoryRange(selectedRange.shift(1)));
-        BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?(AppText.english()?"Background recording on · ":"Hintergrundaufzeichnung aktiv · ")+options.minutes()+" Min.":(AppText.english()?"Background recording off":"Hintergrundaufzeichnung aus"),11,MUTED);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
+        BackgroundSettings options=new BackgroundSettings(getContext());TextView hint=label(options.enabled()?(AppText.english()?"Background recording on · ":"Hintergrundaufzeichnung aktiv · ")+options.minutes()+" Min.":(AppText.english()?"Background recording off":"Hintergrundaufzeichnung aus"),11,MUTED);hint.setGravity(Gravity.CENTER);hint.setPadding(dp(10),dp(4),dp(10),dp(12));hint.setOnClickListener(v->listener.settings());body.addView(hint);
     }
     private TextView mapButton(String value){TextView button=label(value,24,0xff252d2c);button.setGravity(Gravity.CENTER);button.setLayoutParams(new LayoutParams(dp(34),dp(36)));TouchFeedback.apply(button);return button;}
     private void open(String uri){try{getContext().startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(uri)));}catch(Exception ignored){}}

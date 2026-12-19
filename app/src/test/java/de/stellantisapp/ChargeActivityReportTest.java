@@ -33,9 +33,9 @@ public class ChargeActivityReportTest {
     private ChargeActivity.Observation sample(int minute,double level,boolean running){long time=at("2026-12-19T13:00:00Z")+minute*60000L;return new ChargeActivity.Observation(time,time,level,true,running,true,false,running?"InProgress":"Stopped");}
     @Test public void persistentBlockKeepsStartAcrossRestartAndDoesNotMergeSeparateSessions()throws Exception{
         BackgroundSettingsTest.Memory memory=new BackgroundSettingsTest.Memory();ChargeActivityStore store=new ChargeActivityStore(memory.prefs);
-        store.record("A",sample(0,39,false));store.record("A",sample(1,39,true));store=new ChargeActivityStore(memory.prefs);store.record("A",sample(2,70,true));store.record("A",sample(3,91,false));
+        store.record("A",sample(0,39,false));store.record("A",sample(1,39,true));store=new ChargeActivityStore(memory.prefs);store.record("A",sample(2,70,true));store.record("A",sample(3,91,false));store.record("A",sample(4,91,false));
         JSONArray events=store.events(at("2026-12-19T14:00:00Z"));assertEquals(1,events.length());String text=events.getJSONObject(0).getString("text");assertTrue(text.contains("Ladebeginn: 13:01 · 39 %"));assertTrue(text.contains("Ladeende: 13:03 · 91 %"));assertTrue(text.contains("+52 Prozentpunkte"));
-        store.record("A",sample(4,91,true));store.record("A",sample(5,95,false));assertEquals(2,store.events(at("2026-12-19T14:00:00Z")).length());
+        store.record("A",sample(5,91,true));store.record("A",sample(6,95,false));store.record("A",sample(7,95,false));assertEquals(2,store.events(at("2026-12-19T14:00:00Z")).length());
         assertFalse(memory.disk.containsKey("command_counts"));store.clearEvents();assertEquals(0,store.events(at("2026-12-19T14:00:00Z")).length());assertTrue(store.summary("A").contains("91 % → 95 %"));
     }
 }

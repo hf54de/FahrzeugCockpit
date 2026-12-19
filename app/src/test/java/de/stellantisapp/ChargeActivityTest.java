@@ -14,8 +14,8 @@ public class ChargeActivityTest {
         AppText.language("de");ChargeActivity a=new ChargeActivity("{}");assertTrue(a.observe(sample(0,54.0,false,false)).isEmpty());
         assertEquals(2,a.observe(sample(1,54.0,true,true)).size());assertTrue(a.summary().contains("Aktuelle Ladung: 54 % → 54 % · +0 Prozentpunkte"));
         assertTrue(a.observe(sample(2,72.0,true,true)).isEmpty());assertTrue(a.summary().contains("+18 Prozentpunkte"));
-        assertEquals(1,a.observe(sample(3,80.0,true,false)).size());assertTrue(a.summary().contains("Letzte Ladung: 54 % → 80 % · +26 Prozentpunkte"));assertFalse(a.summary().contains("unvollständig"));
-        assertEquals(1,a.observe(sample(4,80.0,false,false)).size());assertTrue(a.summary().contains("+26 Prozentpunkte"));
+        assertTrue(a.observe(sample(3,80.0,true,false)).isEmpty());assertTrue(a.summary().contains("Aktuelle Ladung: 54 % → 80 % · +26 Prozentpunkte"));assertFalse(a.summary().contains("unvollständig"));
+        assertEquals(2,a.observe(sample(4,80.0,false,false)).size());assertTrue(a.summary().contains("Letzte Ladung:"));assertTrue(a.summary().contains("+26 Prozentpunkte"));
     }
     @Test public void firstObservationAlreadyChargingIsExplicitlyIncomplete()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");assertTrue(a.observe(sample(0,65.0,true,true)).get(0).contains("bereits aktiv"));
