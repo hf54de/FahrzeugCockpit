@@ -100,6 +100,7 @@ public final class MainActivity extends Activity {
             int length;
             while ((length = input.read(buffer)) != -1) bytes.write(buffer, 0, length);
             config = new JSONObject(bytes.toString("UTF-8").replace("\uFEFF", ""));
+            loadCountryCodes();
             client = new StellantisClient(config, new HttpsTransport(this), new SecureSessionStore(this));
             remoteAuthorization = new RemoteAuthorization(client,new SecureSessionStore(this,"remote_session","stellantis_remote_v1"),new OtpHttpsExchange());
             history = new BatteryHistory(getApplicationContext());
@@ -220,11 +221,7 @@ public final class MainActivity extends Activity {
         text(AppText.text("Mit deinem Opel verbinden"), 23, Color.WHITE);
         text(AppText.text("Die offizielle Anmeldeseite öffnet sich im Handy-Browser. Danach kehrst du zu FahrzeugCockpit zurück. Dein Passwort wird nicht von FahrzeugCockpit gespeichert."), 15, MUTED);
         text(AppText.text("Land deines MyOpel-Kontos"), 13, MUTED);
-        countryCodes = new ArrayList<>();
-        java.util.Iterator<String> keys = config.optJSONObject("configs").keys();
-        while (keys.hasNext()) countryCodes.add(keys.next());
-        Collections.sort(countryCodes);
-        countryCodes.remove("DE"); countryCodes.add(0, "DE");
+        loadCountryCodes();
         List<String> labels = new ArrayList<>();
         for (String c : countryCodes) labels.add(new Locale("", c).getDisplayCountry(AppText.locale()) + " (" + c + ")");
         countries = new Spinner(this);
@@ -232,6 +229,13 @@ public final class MainActivity extends Activity {
         button(AppText.text("Bei MyOpel anmelden"), true, this::openOfficialLogin);
         text(AppText.text("Anschließend richtet die App die Fernsteuerung ein. Den SMS-Code und deine bestehende Fernsteuerungs-PIN gibst du danach in der App ein."),15,MUTED);
         text(AppText.text("Die Anmeldung bleibt nach einem Neustart und bei App-Updates erhalten. Eine neue Anmeldung ist nur nötig, wenn die Sitzung widerrufen wurde oder abgelaufen ist und sich nicht mehr erneuern lässt."), 13, MUTED);
+    }
+    private void loadCountryCodes(){
+        countryCodes = new ArrayList<>();
+        java.util.Iterator<String> keys = config.optJSONObject("configs").keys();
+        while (keys.hasNext()) countryCodes.add(keys.next());
+        Collections.sort(countryCodes);
+        countryCodes.remove("DE"); countryCodes.add(0, "DE");
     }
     private String selectedCountry() { return countryCodes.get(countries.getSelectedItemPosition()); }
     private void openOfficialLogin() {
@@ -387,7 +391,7 @@ public final class MainActivity extends Activity {
         menu.show();
     }
     private void accountAction(int id){
-        if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
+        if(!MenuAvailability.allowed(id,busy)){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
             if (id == 1) {
                 String[] names = new String[vehicles.size()]; for (int i=0;i<names.length;i++) names[i]=vehicles.get(i).label();
                 new AlertDialog.Builder(this).setTitle(AppText.text("Fahrzeug wählen")).setItems(names,(dialog,which)-> {
@@ -414,7 +418,7 @@ public final class MainActivity extends Activity {
     }
     private void settingsAction(LinearLayout form,String label,int id,java.util.List<TextView> actions){
         TextView action=new TextView(this);action.setText(label);action.setTextColor(Color.WHITE);action.setTextSize(16);action.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);action.setMinHeight(dp(48));action.setPadding(0,dp(8),0,dp(8));action.setOnClickListener(v->accountAction(id));TouchFeedback.apply(action);
-        if((id==1&&vehicles.isEmpty())||(id==6&&current==null))action.setEnabled(false);
+        if(!MenuAvailability.allowed(id,busy)||(id==1&&vehicles.isEmpty())||(id==6&&current==null))action.setEnabled(false);
         if(!action.isEnabled())action.setAlpha(.45f);form.addView(action,new LinearLayout.LayoutParams(-1,-2));actions.add(action);
     }
     private void loadPicture() {
@@ -575,6 +579,7 @@ public final class MainActivity extends Activity {
                 ChargingMonitor.start(this);fetchBattery(true);
             })).show();
     }
+    private Runnable settingsBusyUpdate;
     private void showBackgroundSettings(){
         BackgroundSettings settings=new BackgroundSettings(this);LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(10),dp(20),dp(12));
         TextView version=new TextView(this);version.setText("FahrzeugCockpit · Version "+AppVersion.name(this));version.setTextSize(13);version.setTextColor(MUTED);version.setPadding(0,0,0,dp(10));form.addView(version);
@@ -592,7 +597,16 @@ public final class MainActivity extends Activity {
         settingsAction(form,AppText.text("Diagnosebericht"),7,actions);settingsAction(form,AppText.text("Über die App & Lizenzen"),8,actions);
         ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.addView(form);
         AlertDialog settingsDialog=new AlertDialog.Builder(this).setTitle(AppText.text("Einstellungen")).setView(scroll).setNegativeButton(AppText.text("Schließen"),null).setPositiveButton(AppText.text("Speichern"),null).create();
+        int[] actionIds={1,6,2,3,5,4,7,8};
+        Runnable availability=()->{
+            boolean mutable=!busy&&afterNotifications==null;
+            enabled.setEnabled(mutable);interval.setEnabled(mutable);language.setEnabled(mutable);
+            if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(mutable);
+            for(int i=0;i<actions.size();i++){int id=actionIds[i];boolean allowed=MenuAvailability.allowed(id,busy)&&(!(id==1)||!vehicles.isEmpty())&&(!(id==6)||current!=null);actions.get(i).setEnabled(allowed);actions.get(i).setAlpha(allowed?1f:.45f);}
+        };
+        settingsBusyUpdate=availability;settingsDialog.setOnDismissListener(dialog->{if(settingsBusyUpdate==availability)settingsBusyUpdate=null;});
         java.util.function.Consumer<Runnable> saveSettings=afterSave->{
+            if(busy){activation.setText(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
             boolean requested=enabled.isChecked();int minutes=interval.getSelectedItemPosition()==2?60:interval.getSelectedItemPosition()==1?30:15;
             settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             for(TextView action:actions)action.setEnabled(false);
@@ -619,8 +633,8 @@ public final class MainActivity extends Activity {
             Runnable denied=()->{enabled.setChecked(settings.enabled());activation.setText(settings.enabled()?AppText.text("Aufzeichnung bleibt aktiviert; Benachrichtigungen nicht freigegeben."):AppText.text("Hintergrundaufzeichnung nicht aktiviert: Benachrichtigungen nicht freigegeben."));if(settingsDialog.isShowing())settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);for(TextView action:actions)action.setEnabled(true);};
             if(requested&&!settings.enabled()&&!ChargingMonitor.notificationsAllowed(this)){activation.setText(AppText.text("Benachrichtigungsfreigabe wird benötigt …"));notificationAccess(save,denied);}else save.run();
         };
-        int[] actionIds={1,6,2,3,5,4,7,8};for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
-        settingsDialog.setOnShowListener(shown->settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->saveSettings.accept(null)));
+        for(int i=0;i<actions.size();i++){final int id=actionIds[i];actions.get(i).setOnClickListener(v->{settingsDialog.dismiss();accountAction(id);});}
+        settingsDialog.setOnShowListener(shown->{settingsDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->saveSettings.accept(null));availability.run();});
         language.setOnClickListener(v->{
             if(busy){info(AppText.text("Bitte den laufenden Vorgang abwarten."));return;}
             new AlertDialog.Builder(this).setTitle("Sprache / Language").setSingleChoiceItems(new String[]{"Deutsch","English"},AppText.english()?1:0,(dialog,which)->{
@@ -824,6 +838,7 @@ public final class MainActivity extends Activity {
         if (dashboard != null) dashboard.busy(value,dataFetchInFlight);
         else progress.setVisibility(value ? View.VISIBLE : View.INVISIBLE);
         for (View view : controls) view.setEnabled(!value);
+        if(settingsBusyUpdate!=null)settingsBusyUpdate.run();
     }
     private void info(String value) { if (dashboard != null) dashboard.info(value+(vehicleListWarning.isEmpty()?"":"\n"+vehicleListWarning)); else if (message != null) message.setText(value); }
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }

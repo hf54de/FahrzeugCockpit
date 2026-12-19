@@ -17,11 +17,12 @@ final class BatteryOutliers {
                 BatteryHistory.Point before=visible.get(visible.size()-1);
                 long fall=low.time-before.time;
                 double drop=before.level-low.level;
-                if(fall>0&&fall<=MAX_DROP_INTERVAL&&drop>=MIN_DROP){
+                if(fall>0&&fall<=MAX_DROP_INTERVAL&&drop>=MIN_DROP&&java.util.Objects.equals(before.charging,low.charging)){
                     // A normal slow decline after recovery must not prevent recognizing a dip.
                     double tolerance=Math.min(3,Math.max(1,drop*.30));
                     for(int j=i+1;j+1<source.size();j++){
                         BatteryHistory.Point recovered=source.get(j),confirmation=source.get(j+1);
+                        if(!java.util.Objects.equals(before.charging,recovered.charging)||!java.util.Objects.equals(before.charging,confirmation.charging))break;
                         if(recovered.time-low.time>MAX_DIP_DURATION||recovered.level>before.level+1)break;
                         if(recovered.level>=before.level-tolerance&&recovered.level-low.level>=drop*.65){
                             long spacing=confirmation.time-recovered.time;

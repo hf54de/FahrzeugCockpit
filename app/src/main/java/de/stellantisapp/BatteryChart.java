@@ -16,11 +16,12 @@ final class BatteryChart extends View {
     private int selected=-1;
     private long cursorTime;
     private Path curvePath;
+    private final java.util.List<BatteryCurve.ChargingSpan> chargingSpans;
     private final ChartGesture gesture;
     private boolean tracking;
     BatteryChart(Context context, LocalDate day, List<BatteryHistory.Point> points) {this(context,HistoryRange.day(day),points);}
     BatteryChart(Context context,HistoryRange range,List<BatteryHistory.Point> points){
-        super(context);this.range=range;this.points=points;gesture=new ChartGesture(ViewConfiguration.get(context).getScaledTouchSlop());
+        super(context);this.range=range;this.points=points;this.chargingSpans=BatteryCurve.chargingSpans(points);gesture=new ChartGesture(ViewConfiguration.get(context).getScaledTouchSlop());
         setContentDescription((AppText.english()?"Smoothed battery history for ":"Geglätteter Batterieverlauf für ")+range.label()+(AppText.english()?". Touch or drag to read stored date, time and charge level.":". Antippen oder waagerecht bewegen zeigt gespeicherten Zeitpunkt und Ladestand."));
         setClickable(true);
     }
@@ -97,7 +98,20 @@ final class BatteryChart extends View {
         p.setTextAlign(Paint.Align.LEFT);p.setColor(0xffeceef0);canvas.drawText("%",left,top-6*d,p);
         p.setColor(0xff43b44a);p.setStrokeWidth(1.5f*d);p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);
         if(curvePath==null)curvePath=roundedCurve(start,end,4*d);
-        int saved=canvas.save();canvas.clipRect(left,top,right,bottom);canvas.drawPath(curvePath,p);canvas.restoreToCount(saved);p.setStyle(Paint.Style.FILL);
+        int saved=canvas.save();canvas.clipRect(left,top,right,bottom);canvas.drawPath(curvePath,p);
+        p.setColor(0xffef5350);
+        float capPadding=p.getStrokeWidth()/2+d;
+        for(BatteryCurve.ChargingSpan span:chargingSpans){
+            // Include the complete rounded end cap of an active charging line.
+            float from=x(span.start,start,end),until=x(span.end,start,end);
+            if(!points.isEmpty()){
+                BatteryHistory.Point first=points.get(0),last=points.get(points.size()-1);
+                if(span.start==first.time&&Boolean.TRUE.equals(first.charging))from-=capPadding;
+                if(span.end==last.time&&Boolean.TRUE.equals(last.charging))until+=capPadding;
+            }
+            int clipped=canvas.save();canvas.clipRect(from,top,until,bottom);canvas.drawPath(curvePath,p);canvas.restoreToCount(clipped);
+        }
+        canvas.restoreToCount(saved);p.setStyle(Paint.Style.FILL);
         p.setTextSize(11*d);p.setTextAlign(Paint.Align.CENTER);
         if(points.size()==1){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Linie ab zwei Messwerten"),(left+right)/2,(top+bottom)/2,p);}
         if(points.isEmpty()){p.setColor(0xff929aa4);canvas.drawText(AppText.text("Keine Messwerte im Zeitraum"),(left+right)/2,(top+bottom)/2,p);}

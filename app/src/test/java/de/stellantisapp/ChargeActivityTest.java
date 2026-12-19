@@ -19,7 +19,7 @@ public class ChargeActivityTest {
     }
     @Test public void firstObservationAlreadyChargingIsExplicitlyIncomplete()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");assertTrue(a.observe(sample(0,65.0,true,true)).get(0).contains("bereits aktiv"));
-        assertTrue(a.summary().contains("Erfassung unvollständig"));a.observe(sample(1,80.0,false,false));assertTrue(a.summary().contains("65 % → 80 %"));
+        assertTrue(a.state.getJSONObject("session").optBoolean("partial"));assertFalse(a.summary().contains("Erfassung unvollständig"));a.observe(sample(1,80.0,false,false));assertTrue(a.summary().contains("65 % → 80 %"));
     }
     @Test public void stateSurvivesRestartAndRepeatedResponsesDoNotDuplicateEvents()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");a.observe(sample(0,50.0,true,false));a.observe(sample(1,50.0,true,true));
@@ -34,7 +34,7 @@ public class ChargeActivityTest {
     }
     @Test public void longCaptureGapMarksSessionIncomplete()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");a.observe(sample(0,50.0,true,false));a.observe(sample(1,50.0,true,true));assertFalse(a.summary().contains("unvollständig"));
-        a.observe(sample(31,80.0,true,false));assertTrue(a.summary().contains("unvollständig"));assertTrue(a.summary().contains("+30 Prozentpunkte"));
+        a.observe(sample(31,80.0,true,false));assertTrue(a.state.getJSONObject("session").optBoolean("partial"));assertFalse(a.summary().contains("unvollständig"));assertTrue(a.summary().contains("+30 Prozentpunkte"));
     }
     @Test public void nextSessionReplacesLastAndNoHiddenSessionIsInvented()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");a.observe(sample(0,50.0,false,false));a.observe(sample(1,50.0,true,true));a.observe(sample(2,80.0,true,false));a.observe(sample(3,78.0,false,false));
@@ -47,7 +47,7 @@ public class ChargeActivityTest {
     }
     @Test public void unpluggingAndLaterDrivingDoNotReplaceLastChargeWithDrivingConsumption()throws Exception{
         ChargeActivity a=new ChargeActivity("{}");a.observe(sample(0,50.0,true,true));a.observe(sample(1,80.0,true,true));
-        assertEquals(2,a.observe(sample(30,70.0,false,false)).size());assertTrue(a.summary().contains("50 % → 80 %"));assertTrue(a.summary().contains("unvollständig"));
+        assertEquals(2,a.observe(sample(30,70.0,false,false)).size());assertTrue(a.summary().contains("50 % → 80 %"));assertTrue(a.state.getJSONObject("session").optBoolean("partial"));assertFalse(a.summary().contains("unvollständig"));
         a.observe(sample(60,60.0,false,false));assertTrue(a.summary().contains("50 % → 80 %"));
     }
     @Test public void restUsesVehicleTimestampAndCachedReadingsAreNeverTransitions()throws Exception{
@@ -68,7 +68,7 @@ public class ChargeActivityTest {
     }
     @Test public void englishUsesSameValuesWithoutGermanLabels()throws Exception{
         AppText.language("en");ChargeActivity a=new ChargeActivity("{}");a.observe(sample(0,50.5,true,true));a.observe(sample(1,60.0,true,true));
-        assertTrue(a.summary().contains("Current charge: 50.5 % → 60 % · +9.5 percentage points"));assertTrue(a.summary().contains("Incomplete recording"));
+        assertTrue(a.summary().contains("Current charge: 50.5 % → 60 % · +9.5 percentage points"));assertTrue(a.state.getJSONObject("session").optBoolean("partial"));assertFalse(a.summary().contains("Incomplete recording"));
     }
     @Test public void storesArePerVehicleAndChargeEventsNeverIncrementCommandCounts()throws Exception{
         BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();ChargeActivityStore store=new ChargeActivityStore(m.prefs);

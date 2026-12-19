@@ -35,6 +35,7 @@ final class BackgroundTrace {
     }
     static void fetchFailed(Context context,Exception error){
         if(error instanceof RequestBackoff.PausedException)return;
+        try{new RequestBackoff(context).failed(error);}catch(RuntimeException ignored){}
         try{String code=error instanceof StellantisClient.ApiException?"HTTP "+((StellantisClient.ApiException)error).status:error.getClass().getSimpleName();
             failure(context,"fetch",code,DiagnosticData.text("Fahrzeugabruf fehlgeschlagen: ","Vehicle fetch failed: ")+code+".");
         }catch(RuntimeException ignored){}
@@ -63,7 +64,7 @@ final class BackgroundTrace {
         text.append(journal.summary()).append("\n\n");
         text.append(AppText.text("Aufzeichnung: ")).append(settings.enabled()?AppText.text("ein"):AppText.text("aus")).append(" · ").append(settings.minutes()).append(AppText.text(" Minuten"));
         long success=settings.prefs.getLong("last_poll",0);if(success>0)text.append("\n").append(AppText.text("Letzte Speicherung im Hintergrund: ")).append(date(success));
-        if(new RequestBackoff(context).warning())text.append("\n").append(DiagnosticData.text("Herstellerzugang gestört; eine Begrenzung ist möglich.","Manufacturer access failed; a restriction is possible."));
+        if(new RequestBackoff(context).warning())text.append("\n").append(new RequestBackoff(context).warningText());
         text.append("\n\n").append(DiagnosticData.text("EREIGNISSE – NEUESTE ZUERST (BEFEHLE: 7 TAGE)\n","EVENTS – NEWEST FIRST (COMMANDS: 7 DAYS)\n"));
         try{
             java.util.List<JSONObject> events=new java.util.ArrayList<>();

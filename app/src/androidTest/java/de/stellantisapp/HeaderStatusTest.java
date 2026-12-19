@@ -33,7 +33,7 @@ public class HeaderStatusTest {
                 view.bind("documentation",fresh,null,LocalDate.now(),new ArrayList<>());assertTrue(connection.isSelected());
                 view.connection(false);assertFalse(connection.isSelected());view.remote(true,"—");assertTrue(remote.isSelected());assertFalse(connection.isSelected());
                 view.connection(true);assertTrue(connection.isSelected());
-                view.busy(true,false);view.remotePending(true);assertTrue(remote.getContentDescription().toString().contains("Befehl läuft"));
+                view.busy(true,false);assertTrue(view.findViewWithTag("account_menu").isEnabled());view.remotePending(true);assertTrue(remote.getContentDescription().toString().contains("Befehl läuft"));
                 assertNotNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());
                 assertNull(((android.view.ViewGroup)connection).getChildAt(0).getAnimation());
                 view.remotePending(false);assertNull(((android.view.ViewGroup)remote).getChildAt(0).getAnimation());assertTrue(remote.isSelected());

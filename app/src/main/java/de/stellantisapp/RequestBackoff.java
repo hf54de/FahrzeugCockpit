@@ -9,6 +9,7 @@ import java.util.function.LongSupplier;
 
 /** Shared, persistent manufacturer-request cooldown; never changes recording preferences. */
 final class RequestBackoff {
+    static final int TIMEOUT=-1;
     private static final Object LOCK=new Object();
     private final SharedPreferences prefs;
     private final LongSupplier clock;
@@ -29,6 +30,8 @@ final class RequestBackoff {
             prefs.edit().putInt("failures",failures).putLong("until",until).apply();
         }else if(status>=200&&status<300){prefs.edit().remove("failures").remove("until").apply();}
     }}
+    void failed(Throwable error){synchronized(LOCK){for(int i=0;error!=null&&i<8;i++){if(error instanceof java.net.SocketTimeoutException){prefs.edit().putInt("warning_status",TIMEOUT).apply();return;}Throwable cause=error.getCause();if(cause==error)break;error=cause;}}}
+    String warningText(){return warningStatus()==TIMEOUT?DiagnosticData.text("Hersteller antwortet nicht rechtzeitig.","Manufacturer is not responding in time."):DiagnosticData.text("Herstellerzugang möglicherweise wegen zu vieler Anfragen gesperrt.","Manufacturer access may be restricted due to too many requests.");}
     boolean warning(){return prefs.getInt("warning_status",0)!=0;}
     int warningStatus(){return prefs.getInt("warning_status",0);}
     void vehicleSucceeded(){synchronized(LOCK){prefs.edit().remove("warning_status").apply();}}

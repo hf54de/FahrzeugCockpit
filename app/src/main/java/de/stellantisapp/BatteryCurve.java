@@ -7,6 +7,16 @@ import java.time.format.DateTimeFormatter;
 
 /** Display interpolation only; selection always refers to an actual observation. */
 final class BatteryCurve {
+    static final class ChargingSpan {final long start,end;ChargingSpan(long start,long end){this.start=start;this.end=end;}}
+    static java.util.List<ChargingSpan> chargingSpans(List<BatteryHistory.Point> points){
+        java.util.List<ChargingSpan> spans=new java.util.ArrayList<>();Long from=null;
+        for(BatteryHistory.Point point:points){
+            if(Boolean.TRUE.equals(point.charging)){if(from==null)from=point.time;}
+            else if(from!=null){if(point.time>from)spans.add(new ChargingSpan(from,point.time));from=null;}
+        }
+        if(from!=null&&!points.isEmpty()){long until=points.get(points.size()-1).time;if(until>from)spans.add(new ChargingSpan(from,until));}
+        return spans;
+    }
     static int observationAt(List<BatteryHistory.Point> points,long time){
         if(points.isEmpty())return -1;
         int low=0,high=points.size()-1;

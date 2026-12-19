@@ -1,18 +1,16 @@
 {
-  "versionCode": 62,
-  "versionName": "0.4.44",
+  "versionCode": 64,
+  "versionName": "0.4.46",
   "notes": {
     "de": [
-      "Ladebeginn, Ladeende und Kabelwechsel erscheinen im Betriebsprotokoll.",
-      "Unter Lade-Details werden die aktuelle oder letzte Ladung und der erfasste Zuwachs in Prozentpunkten angezeigt. Unvollständige Erfassungen sind gekennzeichnet.",
-      "Beim Start wird die gespeicherte Anmeldung geprüft, bevor eine Anmeldeseite erscheint.",
-      "Fahrzeugdaten werden vor Zusatzabfragen angezeigt; lange Serveranfragen werden zur Diagnose protokolliert."
+      "Batterieverlauf und Datumsauswahl stehen jetzt direkt unter den Lade-Details und vor der Parkplatzkarte.",
+      "Die aktuelle oder letzte Ladung wird unmittelbar über der Kurve angezeigt; die zusätzliche Hinweiszeile entfällt.",
+      "Die Spitze aktiver Ladeabschnitte bleibt vollständig rot."
     ],
     "en": [
-      "Charging starts, stops and cable changes appear in the operating log.",
-      "Charge details show the current or last charging session and the recorded increase in percentage points. Incomplete recordings are identified.",
-      "The saved sign-in is checked before a login screen is shown at startup.",
-      "Vehicle data is displayed before supplementary requests; slow server requests are logged for diagnosis."
+      "Battery history and date selection now appear directly below charge details and before the parking map.",
+      "The current or last charge is shown immediately above the plot; the additional notice has been removed.",
+      "The tip of active charging sections stays fully red."
     ]
   }
 }

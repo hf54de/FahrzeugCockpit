@@ -43,4 +43,12 @@ public class RequestBackoffTest {
         for(int status:new int[]{429,500,503}){BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.response(status,null);assertTrue(guard.warning());assertEquals(status,guard.warningStatus());}
         for(int status:new int[]{200,400,401,403,404}){BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.response(status,null);assertFalse(guard.warning());}
     }
+    @Test public void timeoutWarningSurvivesRestartAndOnlyVehicleSuccessClearsIt()throws Exception{
+        BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();m.settings().saveSelection(true,30);RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);
+        guard.failed(new java.net.SocketTimeoutException("not logged"));assertEquals(RequestBackoff.TIMEOUT,guard.warningStatus());assertTrue(guard.warning());guard.response(200,null);assertTrue(guard.warning());guard.check();
+        RequestBackoff restored=new RequestBackoff(m.prefs,()->NOW+86400000);assertTrue(restored.warning());assertTrue(m.settings().enabled());assertEquals(30,m.settings().minutes());assertFalse(restored.warningText().contains("gesperrt"));restored.vehicleSucceeded();assertFalse(restored.warning());
+    }
+    @Test public void wrappedTimeoutIsRecognizedButUnrelatedErrorsAreNot(){
+        BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();RequestBackoff guard=new RequestBackoff(m.prefs,()->NOW);guard.failed(new java.io.IOException("outer",new java.net.SocketTimeoutException()));assertEquals(RequestBackoff.TIMEOUT,guard.warningStatus());guard.vehicleSucceeded();guard.failed(new java.net.UnknownHostException());assertFalse(guard.warning());guard.failed(new java.io.IOException());assertFalse(guard.warning());
+    }
 }

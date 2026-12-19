@@ -49,6 +49,7 @@ final class HttpsTransport implements StellantisClient.Transport {
                 response = text.trim().isEmpty()?new JSONObject():new org.json.JSONTokener(text).nextValue();
             } catch (Exception e) {
                 if (status < 200 || status >= 300) throw new StellantisClient.ApiException(status, false);
+                if(e instanceof java.io.IOException)throw e;
                 throw new Exception(AppText.text("Der Fahrzeughersteller hat eine unlesbare Antwort geliefert."));
             }
             if (status < 200 || status >= 300) {
@@ -57,6 +58,7 @@ final class HttpsTransport implements StellantisClient.Transport {
                 throw new StellantisClient.ApiException(status, "invalid_grant".equals(error),serviceCode);
             }
             return response;
+        } catch(Exception error){try{backoff.failed(error);}catch(RuntimeException ignored){}throw error;
         } finally { connection.disconnect();long elapsed=android.os.SystemClock.elapsedRealtime()-started;if(elapsed>=10000)try{BackgroundTrace.add(app,RequestTiming.slow(url,elapsed));}catch(RuntimeException ignored){/* Diagnostics must not change the request result. */} }
     }
     private static String readLimited(InputStream stream) throws Exception {

@@ -75,7 +75,7 @@ final class ChargeActivity {
         return events;
     }
     String summary(){JSONObject session=state.optJSONObject("session");if(session==null)return "";
-        return (session.optBoolean("active")?t("Aktuelle Ladung: ","Current charge: "):t("Letzte Ladung: ","Last charge: "))+values(session)+(session.optBoolean("partial")?t("\nErfassung unvollständig · Werte seit Erfassungsbeginn.","\nIncomplete recording · values since recording began."):"");
+        return (session.optBoolean("active")?t("Aktuelle Ladung: ","Current charge: "):t("Letzte Ladung: ","Last charge: "))+values(session);
     }
     private static String values(JSONObject session){
         String from=session.has("start_level")?number(session.optDouble("start_level"))+" %":"—";

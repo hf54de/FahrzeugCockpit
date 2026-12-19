@@ -37,6 +37,7 @@ final class DashboardView extends LinearLayout {
     private Boolean connected;
     private TextView chargeHeading,chargeSummary;
     private View manufacturerWarning;
+    private TextView manufacturerWarningText;
     private final android.content.SharedPreferences manufacturerPreferences,chargePreferences;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener chargeListener=(prefs,key)->post(this::updateChargeSummary);
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener manufacturerListener=(prefs,key)->{if("warning_status".equals(key))post(this::updateLamps);};
@@ -71,7 +72,7 @@ final class DashboardView extends LinearLayout {
         bar.addView(indicators,new FrameLayout.LayoutParams(dp(88),dp(48),Gravity.START));
         connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
         LinearLayout actions=new LinearLayout(context);bar.addView(actions,new FrameLayout.LayoutParams(dp(40),dp(48),Gravity.END));
-        TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;
+        TextView more=label("⋮",26,MUTED);more.setGravity(Gravity.CENTER);more.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));account=more;more.setTag("account_menu");
         actions.addView(more,new LayoutParams(dp(40),dp(48)));more.setOnClickListener(v->listener.account(v));addView(bar,new LayoutParams(-1,dp(48)));
         TouchFeedback.apply(more);
         progress=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);
@@ -94,20 +95,25 @@ final class DashboardView extends LinearLayout {
     private View warningBanner(LinearLayout body){
         LinearLayout banner=new LinearLayout(getContext());banner.setGravity(Gravity.CENTER_VERTICAL);banner.setTag("manufacturer_warning");
         TextView triangle=label("\u26a0\ufe0e",22,0xffef5350);triangle.setGravity(Gravity.CENTER);banner.addView(triangle,new LayoutParams(dp(32),-2));
-        TextView text=label(DiagnosticData.text("Herstellerzugang möglicherweise wegen zu vieler Anfragen gesperrt.","Manufacturer access may be restricted due to too many requests."),12,TEXT);banner.addView(text,new LayoutParams(0,-2,1));
+        TextView text=label(new RequestBackoff(getContext()).warningText(),12,TEXT);manufacturerWarningText=text;banner.addView(text,new LayoutParams(0,-2,1));
         TextView information=label("ⓘ",22,MUTED);information.setGravity(Gravity.CENTER);information.setContentDescription(DiagnosticData.text("Weitere Informationen zur Herstellerverbindung","More information about the manufacturer connection"));banner.addView(information,new LayoutParams(dp(48),dp(48)));TouchFeedback.apply(information);information.setOnClickListener(v->manufacturerExplanation());
         body.addView(banner,new LayoutParams(-1,-2));return banner;
     }
     private void manufacturerExplanation(){
+        if(new RequestBackoff(getContext()).warningStatus()==RequestBackoff.TIMEOUT){
+            new android.app.AlertDialog.Builder(getContext()).setTitle(DiagnosticData.text("Zeitüberschreitung","Request timeout"))
+                .setMessage(DiagnosticData.text("Der Hersteller hat nicht rechtzeitig geantwortet. Ursache können eine Serverstörung oder Verbindungsprobleme sein; dies ist kein Nachweis einer Zugriffssperre.\n\nDeine Anmeldung bleibt gespeichert. Die Hintergrundaufzeichnung bleibt eingeschaltet, wenn du sie aktiviert hast. Die App versucht den Abruf später erneut; gespeicherte Fahrzeugwerte bleiben mit ihrem Datenstand sichtbar.\n\nDer Hinweis verschwindet nach dem nächsten erfolgreichen Fahrzeugdatenabruf.","The manufacturer did not respond in time. A server outage or connection problems may be the cause; this does not prove an access restriction.\n\nYour sign-in remains saved. Background recording stays enabled if you enabled it. The app retries later; saved vehicle readings remain visible with their data timestamp.\n\nThis warning disappears after the next successful vehicle data fetch."))
+                .setPositiveButton("OK",null).show();return;
+        }
         new android.app.AlertDialog.Builder(getContext()).setTitle(DiagnosticData.text("Herstellerverbindung","Manufacturer connection"))
             .setMessage(DiagnosticData.text("Der Herstellerzugang ist vorübergehend gestört oder begrenzt. HTTP 500/503 kann auch auf eine allgemeine Serverstörung hinweisen; eine Sperre wegen zu vieler Anfragen ist damit nicht bewiesen.\n\nOpel empfiehlt zum Schutz der Fahrzeugkomponenten und der 12V-Batterie durchschnittlich höchstens 15 Fahrzeuganweisungen pro Tag. Das ist keine bestätigte feste Abrufgrenze. Datenabrufe und Fahrzeugbefehle werden im Protokoll unterschieden.\n\nDie Hintergrundaufzeichnung bleibt eingeschaltet und versucht Abrufe später erneut. Gespeicherte Werte bleiben sichtbar. Der Hinweis verschwindet nach einem erfolgreichen Fahrzeugdatenabruf.","Manufacturer access is temporarily unavailable or restricted. HTTP 500/503 may also indicate a general server outage; it does not prove a restriction due to excessive requests.\n\nTo protect vehicle components and the 12V battery, Opel recommends an average of no more than 15 vehicle instructions per day. This is not a confirmed fixed data-fetch limit. The log distinguishes data fetches from vehicle commands.\n\nBackground recording stays enabled and retries later. Saved readings remain visible. This warning disappears after vehicle data is successfully fetched."))
             .setPositiveButton("OK",null).show();
     }
     private boolean connectionConfirmed(){return data!=null&&data.receivedAt>0&&!data.raw.optBoolean("_appCached")&&!Boolean.FALSE.equals(connected);}
     void connection(boolean value){boolean previous=connectionConfirmed();connected=value;updateLamps();if(previous!=connectionConfirmed()){rememberScroll();render();}}
-    private String connectionHint(){if(new RequestBackoff(getContext()).warning())return DiagnosticData.text("Herstellerverbindung gestört; eine Begrenzung ist möglich.","Manufacturer connection failed; a restriction is possible.");return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
+    private String connectionHint(){if(new RequestBackoff(getContext()).warning())return new RequestBackoff(getContext()).warningText();return connectionConfirmed()?AppText.text("Datenverbindung: verbunden. Der letzte Fahrzeugabruf war erfolgreich."):AppText.text("Datenverbindung: noch nicht bestätigt oder letzter Abruf fehlgeschlagen.");}
     private String remoteHint(){if(remotePending)return AppText.text("Fernsteuerung: Befehl läuft. Warte auf Bestätigung; die grüne LED blinkt auch während geplanter Wiederholungen.");if(dataPending)return AppText.english()?"Vehicle data is being fetched. The right LED flashes with the activity indicator.":"Fahrzeugdaten werden abgerufen. Die rechte LED blinkt gleichzeitig mit der Aktivitätsanzeige.";return remoteReady?AppText.text("Fernsteuerung aktiv: Die Freigabe ist eingerichtet. Die Ausführung eines Befehls muss weiterhin vom Fahrzeug bestätigt werden."):AppText.text("Fernsteuerung: nicht eingerichtet.");}
-    private void updateLamps(){boolean warning=new RequestBackoff(getContext()).warning();if(manufacturerWarning!=null)manufacturerWarning.setVisibility(warning?VISIBLE:GONE);boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed()&&!warning,connectionHint(),warning);connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);}
+    private void updateLamps(){boolean warning=new RequestBackoff(getContext()).warning();if(manufacturerWarning!=null)manufacturerWarning.setVisibility(warning?VISIBLE:GONE);if(manufacturerWarningText!=null)manufacturerWarningText.setText(new RequestBackoff(getContext()).warningText());boolean active=working&&(dataPending||remotePending);connectionLamp.state(connectionConfirmed()&&!warning,connectionHint(),warning);connectionLamp.blink(false);remoteLamp.state(remoteReady||active,remoteHint());remoteLamp.blink(active);}
     private void statusHint(boolean remote){new android.app.AlertDialog.Builder(getContext()).setTitle(AppText.text(remote?"Fernsteuerung":"Datenverbindung")).setMessage(remote?remoteHint():connectionHint()).setPositiveButton("OK",null).show();}
     void info(String value){info=value;updateInfo();updateLamps();}
     void live(String value){liveState=value;updateInfo();}
@@ -120,7 +126,7 @@ final class DashboardView extends LinearLayout {
     void remote(boolean ready,String status){if(remoteReady!=ready||!commandStatus.equals(status)){rememberScroll();remoteReady=ready;commandStatus=status;render();}updateLamps();}
     void remotePending(boolean value){remotePending=value;updateLamps();}
     void busy(boolean value){busy(value,false);}
-    void busy(boolean value,boolean fetchingData){working=value;dataPending=value&&fetchingData;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);account.setEnabled(!value);updateLamps();if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
+    void busy(boolean value,boolean fetchingData){working=value;dataPending=value&&fetchingData;progress.setIndeterminate(true);progress.setVisibility(value?VISIBLE:INVISIBLE);account.setEnabled(true);updateLamps();if(scroll instanceof RefreshScrollView)((RefreshScrollView)scroll).refreshing(value);for(View command:commands)command.setEnabled(!value);}
     private void render() {
         updateLamps();
         page.removeAllViews();imageView=null;imageFallback=null;chargeHeading=null;commands.clear();
@@ -130,7 +136,7 @@ final class DashboardView extends LinearLayout {
             public void cancelled(){if(!working)progress.setVisibility(INVISIBLE);}
         });((RefreshScrollView)scroll).refreshing(working);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         LinearLayout body=column();body.setPadding(dp(8),dp(8),dp(8),dp(18));scroll.addView(body);page.addView(scroll);
-        overview(body);location(body);status(body);history(body);
+        overview(body);history(body);location(body);status(body);
         LinearLayout information=card(body);message=label(infoText(),11,MUTED);message.setPadding(dp(12),dp(9),dp(12),dp(9));information.addView(message);
         ((RefreshScrollView)scroll).restorePosition(scrollPosition);
     }
@@ -161,7 +167,6 @@ final class DashboardView extends LinearLayout {
         LinearLayout second=row(body);tile(second,"fan",AppText.text("Klima Start"),data!=null&&Boolean.TRUE.equals(data.conditioning),true);tile(second,"fanoff",AppText.text("Klima Stopp"),data!=null&&Boolean.FALSE.equals(data.conditioning),true);
         tile(second,"unlock",AppText.text("Öffnen"),data!=null&&"Unlocked".equals(data.locks),true);tile(second,"lock",AppText.english()?"Lock":"Schließen",data!=null&&("Locked".equals(data.locks)||"SuperLocked".equals(data.locks)),true);
         LinearLayout details=card(body);title(details,AppText.text("Lade-Details"));
-        chargeSummary=label("",12,MUTED);chargeSummary.setTag("charging_session_summary");chargeSummary.setPadding(dp(18),0,dp(18),dp(10));details.addView(chargeSummary,new LayoutParams(-1,-2));updateChargeSummary();
         Switch limitSwitch=new Switch(getContext());limitSwitch.setText(AppText.text("80-%-Ladegrenze"));limitSwitch.setTextColor(TEXT);limitSwitch.setTextSize(14);limitSwitch.setPadding(dp(18),dp(12),dp(18),dp(12));limitSwitch.setChecked(data!=null&&Boolean.TRUE.equals(data.chargeLimit80));
         limitSwitch.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{YELLOW,MUTED}));
         limitSwitch.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0x77ffd500,0xff555b63}));
@@ -222,6 +227,7 @@ final class DashboardView extends LinearLayout {
     }
     private void history(LinearLayout body){
         LinearLayout chart=card(body);title(chart,AppText.text("Batterieverlauf"));
+        chargeSummary=label("",12,MUTED);chargeSummary.setTag("charging_session_summary");chargeSummary.setPadding(dp(18),0,dp(18),dp(10));chart.addView(chargeSummary,new LayoutParams(-1,-2));updateChargeSummary();
         LayoutParams chartBounds=new LayoutParams(-1,dp(198+BatteryChart.DETAIL_LIFT_DP));chartBounds.topMargin=-dp(BatteryChart.DETAIL_LIFT_DP);
         chart.addView(new BatteryChart(getContext(),selectedRange,history),chartBounds);
         TextView clear=label(AppText.text("Batterieverlauf löschen"),14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
