@@ -49,6 +49,7 @@ public class HeaderStatusTest {
                 assertEquals(a[1]+left.getHeight()/2,b[1]+right.getHeight()/2);assertTrue(a[0]+left.getWidth()<=b[0]);
                 assertTrue(b[0]+right.getWidth()<=c[0]+title.getPaddingLeft());assertEquals(view.getWidth()/2,title.getLeft()+title.getWidth()/2);
                 android.widget.TextView count=view.findViewWithTag("daily_command_count");assertNotNull(count);assertEquals(Integer.toString(new CommandJournal(context).today()),count.getText().toString());
+                View warning=view.findViewWithTag("daily_command_warning");assertNotNull(warning);assertEquals(new CommandJournal(context).today()>=15?View.VISIBLE:View.GONE,warning.getVisibility());
                 View firstDot=((android.view.ViewGroup)left).getChildAt(0),secondDot=((android.view.ViewGroup)right).getChildAt(0);
                 int[] x=new int[2],y=new int[2],z=new int[2];firstDot.getLocationOnScreen(x);secondDot.getLocationOnScreen(y);count.getLocationOnScreen(z);
                 int firstCenter=x[0]+firstDot.getWidth()/2,secondCenter=y[0]+secondDot.getWidth()/2,countCenter=z[0]+count.getWidth()/2;

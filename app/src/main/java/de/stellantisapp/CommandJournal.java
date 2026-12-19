@@ -44,6 +44,7 @@ final class CommandJournal {
     }catch(Exception bad){return false;}}}
     JSONArray events(){synchronized(LOCK){initialize();JSONArray events=entries();prefs.edit().putString("command_trace",events.toString()).apply();return events;}}
     int today(){synchronized(LOCK){return counts().optInt(day(clock.getAsLong()).toString());}}
+    static String dailyWarning(int count){return count>=15?count+DiagnosticData.text(" Fahrzeugbefehle heute"," vehicle commands today"):"";}
     String summary(){synchronized(LOCK){initialize();StringBuilder text=new StringBuilder(DiagnosticData.text("Heute gesendete Fahrzeugbefehle: ","Vehicle commands transmitted today: ")+today());
         text.append("\n").append(DiagnosticData.text("Zählung seit: ","Counting since: ")).append(DiagnosticData.date(prefs.getLong("command_count_since",clock.getAsLong())));
         text.append(DiagnosticData.text(" (nur diese App; Wiederholungen zählen mit)."," (this app only; retries are included)."));

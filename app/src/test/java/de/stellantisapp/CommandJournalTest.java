@@ -58,4 +58,20 @@ public class CommandJournalTest {
         assertEquals(1,new JSONArray(m.prefs.getString("trace","[]")).length());BackgroundTrace.recovered(m.prefs);BackgroundTrace.recovered(m.prefs);
         assertEquals(2,new JSONArray(m.prefs.getString("trace","[]")).length());BackgroundTrace.failure(m.prefs,"fetch","503","HTTP 503");assertEquals(3,new JSONArray(m.prefs.getString("trace","[]")).length());
     }
+    @Test public void warningStartsAtFifteenAndAlwaysShowsActualDailyCount(){
+        BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();long[] now={NOW};CommandJournal j=journal(m,now);
+        j.event("Status fetched");assertEquals("",CommandJournal.dailyWarning(j.today()));
+        for(int i=1;i<=14;i++)assertTrue(j.transmitted(RemoteCommand.LOCK,i,false));assertEquals("",CommandJournal.dailyWarning(j.today()));
+        assertTrue(j.transmitted(RemoteCommand.LOCK,15,false));assertEquals("15 Fahrzeugbefehle heute",CommandJournal.dailyWarning(j.today()));
+        assertTrue(j.transmitted(RemoteCommand.CHARGE_STOP,1,true));assertEquals("16 Fahrzeugbefehle heute",CommandJournal.dailyWarning(j.today()));
+        AppText.language("en");assertEquals("16 vehicle commands today",CommandJournal.dailyWarning(j.today()));
+    }
+    @Test public void warningSurvivesLogClearingAndDisappearsAtLocalMidnight(){
+        BackgroundSettingsTest.Memory m=new BackgroundSettingsTest.Memory();long[] now={Instant.parse("2026-12-18T22:59:59Z").toEpochMilli()};CommandJournal j=journal(m,now);
+        for(int i=0;i<15;i++)j.transmitted(RemoteCommand.CLIMATE_START,1,false);
+        assertTrue(BackgroundTrace.clear(m.prefs));assertEquals("15 Fahrzeugbefehle heute",CommandJournal.dailyWarning(j.today()));
+        now[0]+=2000;assertEquals(0,j.today());assertEquals("",CommandJournal.dailyWarning(j.today()));
+        j.transmitted(RemoteCommand.CHARGE_STOP,1,true);assertEquals("",CommandJournal.dailyWarning(j.today()));
+    }
+
 }

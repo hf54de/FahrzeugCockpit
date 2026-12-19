@@ -1,16 +1,18 @@
 {
-  "versionCode": 68,
-  "versionName": "0.4.50",
+  "versionCode": 69,
+  "versionName": "0.4.51",
   "notes": {
     "de": [
       "Laden und Verlauf übersichtlicher, Ladephasen dauerhaft rot markiert.",
       "Ladevorgänge als rote Protokollblöcke mit Beginn, Ende und Zuwachs.",
-      "Menü und Diagnose bleiben erreichbar; Verbindungswarnungen sind deutlicher."
+      "Menü und Diagnose bleiben erreichbar; Verbindungswarnungen sind deutlicher.",
+      "Ab 15 gesendeten Fahrzeugbefehlen am Tag erscheint ein Warnhinweis unter der Ladestandanzeige. Am nächsten Tag verschwindet er automatisch."
     ],
     "en": [
       "Clearer charging details and history, with charging phases permanently marked in red.",
       "Red charging-log blocks show the start, end and charge increase.",
-      "Menu and diagnostics remain accessible, with clearer connection warnings."
+      "Menu and diagnostics remain accessible, with clearer connection warnings.",
+      "A warning appears below the charge level after 15 vehicle commands have been sent in one day. It disappears automatically the next day."
     ]
   },
   "history": [

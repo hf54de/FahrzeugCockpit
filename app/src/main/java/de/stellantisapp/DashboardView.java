@@ -36,8 +36,8 @@ final class DashboardView extends LinearLayout {
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
     private TextView chargeHeading,chargeSummary;
-    private View manufacturerWarning;
-    private TextView manufacturerWarningText;
+    private View manufacturerWarning,commandWarning;
+    private TextView manufacturerWarningText,commandWarningText;
     private final android.content.SharedPreferences manufacturerPreferences,chargePreferences,commandPreferences;
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener commandListener=(prefs,key)->{if(key==null||"command_counts".equals(key))post(this::updateCommandCount);};
     private final Runnable commandCountTick=this::refreshCommandCount;
@@ -89,6 +89,7 @@ final class DashboardView extends LinearLayout {
     private void updateCommandCount(){
         if(commandCount==null)return;int count=new CommandJournal(getContext()).today();commandCount.setText(Integer.toString(count));
         String description=DiagnosticData.text("Heute gesendete Fahrzeugbefehle: ","Vehicle commands transmitted today: ")+count;commandCount.setContentDescription(description);commandCount.setTooltipText(description);
+        if(commandWarning!=null){String warning=CommandJournal.dailyWarning(count);commandWarningText.setText(warning);commandWarning.setVisibility(warning.isEmpty()?GONE:VISIBLE);}
     }
     private void refreshCommandCount(){
         removeCallbacks(commandCountTick);updateCommandCount();if(!isAttachedToWindow()||getWindowVisibility()!=VISIBLE)return;
@@ -107,6 +108,12 @@ final class DashboardView extends LinearLayout {
     void picture(Bitmap bitmap) {
         picture=bitmap;
         if(imageView!=null){imageView.setImageBitmap(bitmap);imageView.setVisibility(bitmap==null?GONE:VISIBLE);if(imageFallback!=null)imageFallback.setVisibility(bitmap==null?VISIBLE:GONE);}
+    }
+    private void dailyCommandWarning(LinearLayout body){
+        LinearLayout banner=new LinearLayout(getContext());banner.setGravity(Gravity.CENTER);banner.setPadding(dp(12),dp(6),dp(12),dp(6));banner.setTag("daily_command_warning");
+        TextView triangle=label("\u26a0\ufe0e",20,0xffef5350);triangle.setGravity(Gravity.CENTER);banner.addView(triangle,new LayoutParams(dp(28),-2));
+        commandWarningText=label("",12,TEXT);commandWarningText.setGravity(Gravity.CENTER);banner.addView(commandWarningText,new LayoutParams(-2,-2));
+        commandWarning=banner;body.addView(banner,new LayoutParams(-1,-2));updateCommandCount();
     }
     private View warningBanner(LinearLayout body){
         LinearLayout banner=new LinearLayout(getContext());banner.setGravity(Gravity.CENTER_VERTICAL);banner.setTag("manufacturer_warning");
@@ -161,7 +168,7 @@ final class DashboardView extends LinearLayout {
         TextView heading=label(chargeHeadingText(),19,TEXT);chargeHeading=heading;heading.setGravity(Gravity.CENTER);heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         battery.addView(heading);BatteryGauge gauge=new BatteryGauge(getContext(),data==null?null:data.level);
         LayoutParams gaugeParams=new LayoutParams(-1,dp(24));gaugeParams.topMargin=dp(10);battery.addView(gauge,gaugeParams);
-        manufacturerWarning=warningBanner(body);updateLamps();
+        dailyCommandWarning(body);manufacturerWarning=warningBanner(body);updateLamps();
         LinearLayout indicators=row(body);
         tile(indicators,"plug",data==null||data.plugged==null?AppText.text("Nicht verfügbar"):data.plugged?AppText.text("Eingesteckt"):AppText.text("Ausgesteckt"),data!=null&&Boolean.TRUE.equals(data.plugged),false);
         tile(indicators,"battery",data==null?AppText.text("Nicht verfügbar"):charging(data.charging),data!=null&&"InProgress".equals(data.charging),false);
