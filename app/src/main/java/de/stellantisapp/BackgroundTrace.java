@@ -49,7 +49,7 @@ final class BackgroundTrace {
         if(!prefs.getString("trace_failure_http","").isEmpty()||!prefs.getString("trace_failure_fetch","").isEmpty())append(prefs,DiagnosticData.text("Fahrzeugdatenabruf wieder erfolgreich.","Vehicle data fetch succeeded again."));
         prefs.edit().remove("trace_failure_http").remove("trace_failure_fetch").remove("trace_failure_backoff").apply();
     }
-    static synchronized boolean clear(Context context){new CommandJournal(context).initialize();return clear(new BackgroundSettings(context).prefs);}
+    static synchronized boolean clear(Context context){new CommandJournal(context).initialize();boolean charge=new ChargeActivityStore(context).clearEvents();return clear(new BackgroundSettings(context).prefs)&&charge;}
     static synchronized boolean clear(SharedPreferences prefs){return prefs.edit().remove("trace").remove("command_trace").remove("trace_failure_http").remove("trace_failure_fetch").remove("trace_failure_backoff").commit();}
     static String deviceState(Context context){
         PowerManager power=context.getSystemService(PowerManager.class);
@@ -70,6 +70,7 @@ final class BackgroundTrace {
             JSONArray ordinary=new JSONArray(settings.prefs.getString("trace","[]"));
             for(int i=0;i<ordinary.length();i++){JSONObject item=ordinary.getJSONObject(i);String line=item.optString("text");if(!CommandJournal.commandEvent(line)&&!routine(line))events.add(item);}
             JSONArray commands=journal.events();for(int i=0;i<commands.length();i++){JSONObject item=commands.getJSONObject(i);if(!CommandJournal.routineCommand(item.optString("text")))events.add(item);}
+            JSONArray charging=new ChargeActivityStore(context).events(System.currentTimeMillis());for(int i=0;i<charging.length();i++)events.add(charging.getJSONObject(i));
             events.sort((a,b)->Long.compare(b.optLong("time"),a.optLong("time")));
             if(events.isEmpty())text.append(DiagnosticData.text("Keine Protokolleinträge gespeichert.\n","No log entries saved.\n"));
             for(JSONObject item:events)text.append("\n").append(date(item.optLong("time"))).append("\n").append(item.optString("text")).append("\n");
@@ -98,7 +99,7 @@ final class BackgroundTrace {
                 else if(item.getItemId()==2)ReportExport.save(context,current[0]);
                 else if(item.getItemId()==3)new AlertDialog.Builder(context)
                     .setTitle(DiagnosticData.text("Protokoll löschen?","Clear log?"))
-                    .setMessage(DiagnosticData.text("Nur die gespeicherte Ereignisliste wird gelöscht. Tageszähler, Fahrzeugdaten, Batterieverlauf und Einstellungen bleiben erhalten. Neue Ereignisse werden weiterhin aufgezeichnet.","Only the saved event list will be cleared. Daily counters, vehicle data, battery history and settings are retained. New events will continue to be recorded."))
+                    .setMessage(DiagnosticData.text("Nur die gespeicherte Ereignisliste wird gelöscht. Tageszähler, aktuelle und letzte Ladung, Fahrzeugdaten, Batterieverlauf und Einstellungen bleiben erhalten. Neue Ereignisse werden weiterhin aufgezeichnet.","Only the saved event list will be cleared. Daily counters, current and last charge, vehicle data, battery history and settings are retained. New events will continue to be recorded."))
                     .setNegativeButton(AppText.text("Abbrechen"),null)
                     .setPositiveButton(AppText.text("Löschen"),(dialog,which)->{
                         if(clear(context)){

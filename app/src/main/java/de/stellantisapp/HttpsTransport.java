@@ -19,6 +19,7 @@ final class HttpsTransport implements StellantisClient.Transport {
     }
     @Override public Object value(String method,String url,Map<String,String> headers,JSONObject body) throws Exception {
         backoff.check();
+        long started=android.os.SystemClock.elapsedRealtime();
         HttpsURLConnection connection = (HttpsURLConnection) new URL(url).openConnection();
         try {
             connection.setConnectTimeout(20000);
@@ -56,7 +57,7 @@ final class HttpsTransport implements StellantisClient.Transport {
                 throw new StellantisClient.ApiException(status, "invalid_grant".equals(error),serviceCode);
             }
             return response;
-        } finally { connection.disconnect(); }
+        } finally { connection.disconnect();long elapsed=android.os.SystemClock.elapsedRealtime()-started;if(elapsed>=10000)try{BackgroundTrace.add(app,RequestTiming.slow(url,elapsed));}catch(RuntimeException ignored){/* Diagnostics must not change the request result. */} }
     }
     private static String readLimited(InputStream stream) throws Exception {
         if (stream == null) return "";

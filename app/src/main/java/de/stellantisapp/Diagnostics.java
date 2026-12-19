@@ -34,6 +34,7 @@ final class Diagnostics {
             state.put("poll_state","success").put("duration_ms",Math.max(0,android.os.SystemClock.elapsedRealtime()-started));
         });
         try{new RequestBackoff(context).vehicleSucceeded();BackgroundTrace.recovered(context);}catch(RuntimeException ignored){/* Diagnostics must not invalidate successfully fetched data. */}
+        ChargeActivityStore.record(context,vehicle.id,sample);
         return sample;
     }
 

@@ -1,18 +1,20 @@
 {
-    "versionCode":  61,
-    "versionName":  "0.4.43",
+    "versionCode":  62,
+    "versionName":  "0.4.44",
     "apkUrl":  "https://raw.githubusercontent.com/hf54de/FahrzeugCockpit/main/APK/FahrzeugCockpit.apk",
-    "sha256":  "41a5f879dd231fc1d7bed0d5c7121e52c682ecb9fc5d53388c827e9b447d1719",
+    "sha256":  "331385ebe626fd83fa40ad9ba7d672c6d22184e18b1a860890d5a72c43e92334",
     "notes":  {
                   "de":  [
-                             "Das kompaktere Betriebsprotokoll zeigt täglich gesendete Fahrzeugbefehle und bewahrt Befehlsereignisse sieben Tage auf.",
-                             "Ein Warnhinweis mit weiteren Informationen und roter Verbindungs-LED bleibt bis zum nächsten erfolgreichen Fahrzeugdatenabruf sichtbar.",
-                             "Doppelte SOH-Anzeigen wurden entfernt."
+                             "Ladebeginn, Ladeende und Kabelwechsel erscheinen im Betriebsprotokoll.",
+                             "Unter Lade-Details werden die aktuelle oder letzte Ladung und der erfasste Zuwachs in Prozentpunkten angezeigt. Unvollständige Erfassungen sind gekennzeichnet.",
+                             "Beim Start wird die gespeicherte Anmeldung geprüft, bevor eine Anmeldeseite erscheint.",
+                             "Fahrzeugdaten werden vor Zusatzabfragen angezeigt; lange Serveranfragen werden zur Diagnose protokolliert."
                          ],
                   "en":  [
-                             "The compact operating log shows daily transmitted vehicle commands and retains command events for seven days.",
-                             "A warning with further information and a red connection LED remains visible until vehicle data is successfully fetched again.",
-                             "Duplicate SOH displays have been removed."
+                             "Charging starts, stops and cable changes appear in the operating log.",
+                             "Charge details show the current or last charging session and the recorded increase in percentage points. Incomplete recordings are identified.",
+                             "The saved sign-in is checked before a login screen is shown at startup.",
+                             "Vehicle data is displayed before supplementary requests; slow server requests are logged for diagnosis."
                          ]
               }
 }

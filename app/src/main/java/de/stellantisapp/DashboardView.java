@@ -35,9 +35,10 @@ final class DashboardView extends LinearLayout {
     private final TextView vehicleTitle;
     private final StatusLamp connectionLamp,remoteLamp;
     private Boolean connected;
-    private TextView chargeHeading;
+    private TextView chargeHeading,chargeSummary;
     private View manufacturerWarning;
-    private final android.content.SharedPreferences manufacturerPreferences;
+    private final android.content.SharedPreferences manufacturerPreferences,chargePreferences;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener chargeListener=(prefs,key)->post(this::updateChargeSummary);
     private final android.content.SharedPreferences.OnSharedPreferenceChangeListener manufacturerListener=(prefs,key)->{if("warning_status".equals(key))post(this::updateLamps);};
     private String vehicleName="";
     private final List<View> commands=new ArrayList<>();
@@ -59,6 +60,7 @@ final class DashboardView extends LinearLayout {
     DashboardView(Context context,Listener listener,boolean network) {
         super(context);this.listener=listener;this.network=network;
         manufacturerPreferences=context.getSharedPreferences("manufacturer_requests",Context.MODE_PRIVATE);
+        chargePreferences=context.getSharedPreferences(ChargeActivityStore.PREFERENCES,Context.MODE_PRIVATE);
         setOrientation(VERTICAL);setBackgroundColor(BG);
         FrameLayout bar=new FrameLayout(context);
         TextView title=label(AppText.text("Mein Fahrzeug"),18,TEXT);vehicleTitle=title;title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTypeface(null,Typeface.BOLD);title.setGravity(Gravity.CENTER);title.setPadding(dp(88),0,dp(88),0);bar.addView(title,new FrameLayout.LayoutParams(-1,dp(48)));
@@ -76,8 +78,8 @@ final class DashboardView extends LinearLayout {
         progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(YELLOW));progress.setVisibility(INVISIBLE);addView(progress,new LayoutParams(-1,dp(2)));
         page=new FrameLayout(context);addView(page,new LayoutParams(-1,0,1));render();
     }
-    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);updateLamps();}
-    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);super.onDetachedFromWindow();}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();manufacturerPreferences.registerOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.registerOnSharedPreferenceChangeListener(chargeListener);updateLamps();updateChargeSummary();}
+    @Override protected void onDetachedFromWindow(){manufacturerPreferences.unregisterOnSharedPreferenceChangeListener(manufacturerListener);chargePreferences.unregisterOnSharedPreferenceChangeListener(chargeListener);super.onDetachedFromWindow();}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,LocalDate day,List<BatteryHistory.Point> points){bind(id,snapshot,bitmap,HistoryRange.day(day),points);}
     void bind(String id,VehicleSnapshot snapshot,Bitmap bitmap,HistoryRange range,List<BatteryHistory.Point> points) {
         if(!vehicleId.equals(id)){scrollPosition=0;connected=null;}
@@ -159,6 +161,7 @@ final class DashboardView extends LinearLayout {
         LinearLayout second=row(body);tile(second,"fan",AppText.text("Klima Start"),data!=null&&Boolean.TRUE.equals(data.conditioning),true);tile(second,"fanoff",AppText.text("Klima Stopp"),data!=null&&Boolean.FALSE.equals(data.conditioning),true);
         tile(second,"unlock",AppText.text("Öffnen"),data!=null&&"Unlocked".equals(data.locks),true);tile(second,"lock",AppText.english()?"Lock":"Schließen",data!=null&&("Locked".equals(data.locks)||"SuperLocked".equals(data.locks)),true);
         LinearLayout details=card(body);title(details,AppText.text("Lade-Details"));
+        chargeSummary=label("",12,MUTED);chargeSummary.setTag("charging_session_summary");chargeSummary.setPadding(dp(18),0,dp(18),dp(10));details.addView(chargeSummary,new LayoutParams(-1,-2));updateChargeSummary();
         Switch limitSwitch=new Switch(getContext());limitSwitch.setText(AppText.text("80-%-Ladegrenze"));limitSwitch.setTextColor(TEXT);limitSwitch.setTextSize(14);limitSwitch.setPadding(dp(18),dp(12),dp(18),dp(12));limitSwitch.setChecked(data!=null&&Boolean.TRUE.equals(data.chargeLimit80));
         limitSwitch.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{YELLOW,MUTED}));
         limitSwitch.setTrackTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{0x77ffd500,0xff555b63}));
@@ -184,6 +187,7 @@ final class DashboardView extends LinearLayout {
         detail(details,"starter",AppText.text("12V Starterbatterie"),format(data==null?null:data.serviceBattery,1," %"),data!=null&&data.serviceBattery!=null&&data.serviceBattery<70);
         detail(details,"chat",AppText.text("Letzter Befehlsstatus"),commandStatus,false);
     }
+    private void updateChargeSummary(){if(chargeSummary==null)return;String text=new ChargeActivityStore(chargePreferences).summary(vehicleId);chargeSummary.setText(text);chargeSummary.setVisibility(text.isEmpty()?GONE:VISIBLE);}
     private void location(LinearLayout body) {
         LinearLayout card=card(body);title(card,AppText.text("Letzter Parkplatz"));
         if(data==null||data.latitude==null||data.longitude==null) {

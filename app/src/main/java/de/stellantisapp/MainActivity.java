@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
     // Serialize refresh-token rotation even across activity recreation.
     private static final ExecutorService IO = AppRuntime.IO;
     private static final ExecutorService MEDIA = Executors.newSingleThreadExecutor();
+    private static final ExecutorService LOCAL = Executors.newSingleThreadExecutor();
     private static final int BG = 0xff141619, PANEL = 0xff22262b, MUTED = 0xffb0b7c1, ACCENT = 0xffffd633;
     private LinearLayout root, content;
     private TextView message, batteryText, rangeText, timestampText, chargingText;
@@ -108,8 +109,15 @@ public final class MainActivity extends Activity {
                 queuedBrowserCallback = getIntent().getData().toString();
                 getIntent().setData(null);
             }
-            showLogin();
-            job(AppText.text("Gespeicherte Anmeldung prüfen …"), () -> {
+            showStarting();
+            restoreSavedSession();
+        } catch (Exception e) {
+            scaffold();
+            text(AppText.text("Die App-Konfiguration konnte nicht geladen werden."), 18, Color.WHITE);
+        }
+    }
+    private void restoreSavedSession(){
+            job(AppText.text("Gespeicherte Anmeldung prüfen …"),false,LOCAL, () -> {
                 boolean saved = client.hasSession();
                 StellantisClient.Vehicle remembered=saved?new BackgroundSettings(this).selected():null;
                 List<BatteryHistory.Point> storedHistory=new ArrayList<>();
@@ -120,15 +128,18 @@ public final class MainActivity extends Activity {
                     if (saved) {
                         current=remembered;historyPoints=restoredHistory;
                         if(current!=null){vehicles=Collections.singletonList(current);restoreVehicleValues();}
-                        showDashboard();loadPicture();loadVehicles();
+                        showDashboard();loadPicture();if(current==null)loadVehicles();else fetchBattery();
                     }
-                    else info(AppText.text("Melde dich mit deinem MyOpel-Konto an."));
+                    else{showLogin();info(AppText.text("Melde dich mit deinem MyOpel-Konto an."));}
                 };
             });
-        } catch (Exception e) {
-            scaffold();
-            text(AppText.text("Die App-Konfiguration konnte nicht geladen werden."), 18, Color.WHITE);
-        }
+    }
+    private boolean starting;
+    private void showStarting(){starting=true;scaffold(DiagnosticData.text("APP WIRD GESTARTET","STARTING APP"));}
+    private void startupFailure(String message){
+        showStarting();info(message);
+        button(DiagnosticData.text("Erneut versuchen","Try again"),true,()->restoreSavedSession());
+        button(AppText.text("Bei MyOpel anmelden"),false,()->showLogin());
     }
     private void allowScreenCapture(){getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);}
     private void releaseInput(){
@@ -138,7 +149,8 @@ public final class MainActivity extends Activity {
             if(keyboard!=null)keyboard.hideSoftInputFromWindow(focused.getWindowToken(),0);}
         allowScreenCapture();
     }
-    private void scaffold() {
+    private void scaffold(){scaffold(AppText.text("MYOPEL · ANMELDUNG & AKKUSTAND"));}
+    private void scaffold(String subtitleText) {
         allowScreenCapture();
         controls.clear();
         root = new LinearLayout(this);
@@ -163,7 +175,7 @@ public final class MainActivity extends Activity {
         LinearLayout heading=new LinearLayout(this);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
         heading.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView menu=new TextView(this);menu.setText("⋮");menu.setTextSize(26);menu.setTextColor(Color.WHITE);menu.setGravity(android.view.Gravity.CENTER);menu.setContentDescription(AppText.text("Einstellungen, Updates und Hilfe"));heading.addView(menu,new LinearLayout.LayoutParams(dp(48),dp(48)));menu.setOnClickListener(v->accountMenu(menu));TouchFeedback.apply(menu);root.addView(heading);
         TextView subtitle = new TextView(this);
-        subtitle.setText(AppText.text("MYOPEL · ANMELDUNG & AKKUSTAND")); subtitle.setTextColor(ACCENT); subtitle.setTextSize(11); subtitle.setPadding(0, dp(6), 0, dp(14));
+        subtitle.setText(subtitleText); subtitle.setTextColor(ACCENT); subtitle.setTextSize(11); subtitle.setPadding(0, dp(6), 0, dp(14));
         root.addView(subtitle);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setIndeterminate(true); progress.setVisibility(View.INVISIBLE);
@@ -196,6 +208,7 @@ public final class MainActivity extends Activity {
         return view;
     }
     private void showLogin() {
+        starting=false;
         stopLive();vehicleEvents.clear();vehicleListWarning="";
         remoteWizard=false;
         dashboard = null;
@@ -310,6 +323,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void showDashboard() {
+        starting=false;
         remoteWizard=false;
         if(dashboard!=null){bindDashboard();return;}
         controls.clear();
@@ -474,29 +488,51 @@ public final class MainActivity extends Activity {
             }
             AuthNotifications.resolved(this);
             history.record(selected.id,fresh);
-            VehicleAutomation.evaluate(getApplicationContext(),remoteAuthorization,selected,fresh,()->new BackgroundSettings(this).selected(selected.id));
             List<BatteryHistory.Point> fetchedHistory=history.range(selected.id,historyRange);
-            LastTripStore trips=new LastTripStore(getApplicationContext());
-            if(!tripVehicleId.equals(selected.id)){lastTrip=trips.read(selected.id);tripFetchedAt=0;tripFailure="";tripVehicleId=selected.id;}
-            if(manual||System.currentTimeMillis()-tripFetchedAt>300000){
-                try{
-                    JSONObject found=client.lastTrip(selected);
-                    if(found!=null){lastTrip=found;trips.save(selected.id,found);tripFailure="";}
-                    else tripFailure=lastTrip==null?AppText.text("\nLetzte Fahrt: derzeit keine Fahrtdaten vom Fahrzeughersteller."):AppText.text("\nLetzte Fahrt: gespeicherter Wert; derzeit keine neueren Fahrtdaten vom Fahrzeughersteller.");
-                }catch(Exception error){tripFailure=AppText.text("\nLetzte Fahrt: ")+safeMessage(error)+(lastTrip==null?"":AppText.text(" Gespeicherter Fahrtwert bleibt erhalten."));}finally{tripFetchedAt=System.currentTimeMillis();}
-            }
-            fresh=fresh.withTrip(lastTrip);VehicleSnapshot fetched=fresh;String tripInfo=tripFailure;
-            JSONObject credentials=null;String remoteError="";
-            if(remoteReady)try{credentials=remoteAuthorization.credentials();}catch(Exception error){remoteError=AppText.text("\nFernsteuerung: ")+safeMessage(error);}
-            JSONObject liveCredentials=credentials;String remoteWarning=remoteError;
+            JSONObject storedTrip=new LastTripStore(getApplicationContext()).read(selected.id);
+            VehicleSnapshot fetched=fresh.withTrip(storedTrip);
+            runOnUiThread(()->{
+                if(isDestroyed()||dashboard==null||current==null||!selected.id.equals(current.id))return;
+                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}
+                historyPoints=fetchedHistory;bindDashboard();dashboard.connection(true);
+            });
+            // Evaluate every fresh observation, independently of optional request scheduling.
+            VehicleAutomation.evaluate(getApplicationContext(),remoteAuthorization,selected,fresh,()->!isDestroyed()&&new BackgroundSettings(this).selected(selected.id));
             return () -> {
-                if (current == null || !selected.id.equals(current.id)) return;
-                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}historyPoints=fetchedHistory;bindDashboard();if(dashboard!=null)dashboard.connection(true);startMinuteMonitorIfCharging();
+                if(current==null||!selected.id.equals(current.id))return;
+                try{snapshot=LastVehicleStore.merge(snapshot,vehicleEvents.apply(fetched));}catch(Exception ignored){snapshot=fetched;}
+                historyPoints=fetchedHistory;bindDashboard();dashboard.connection(true);startMinuteMonitorIfCharging();
                 String received=java.time.LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
-                info(AppText.text("Fahrzeugdaten: ")+date(fetched.updatedAt)+AppText.text("\nServerabfrage: ")+received+remoteWarning+tripInfo);
-                if(liveCredentials!=null)startLive(selected,liveCredentials);
-                checkRemoteSetup();
+                info(AppText.text("Fahrzeugdaten: ")+date(fetched.updatedAt)+AppText.text("\nServerabfrage: ")+received);
+                scheduleSupplementary(selected);checkRemoteSetup();
             };
+        });
+    }
+    private boolean supplementaryPending;
+    private long liveAttemptAt;
+    private void scheduleSupplementary(StellantisClient.Vehicle selected){
+        if(supplementaryPending||isDestroyed())return;
+        boolean needLive=remoteReady&&(liveConnection==null||!liveConnection.active())&&System.currentTimeMillis()-liveAttemptAt>=60000;
+        boolean needTrip=!selected.id.equals(tripVehicleId)||System.currentTimeMillis()-tripFetchedAt>=300000;
+        supplementaryPending=true;if(needLive)liveAttemptAt=System.currentTimeMillis();
+        IO.execute(()->{
+            JSONObject trip=null,credentials=null;String warning="";
+            try{
+                if(isDestroyed())return;
+                if(needLive)try{credentials=remoteAuthorization.credentials();}catch(Exception error){warning=AppText.text("\nFernsteuerung: ")+safeMessage(error);}
+                if(needTrip)try{trip=client.lastTrip(selected);if(trip!=null)new LastTripStore(getApplicationContext()).save(selected.id,trip);}
+                catch(Exception error){warning+=AppText.text("\nLetzte Fahrt: ")+safeMessage(error);}
+                finally{tripFetchedAt=System.currentTimeMillis();tripVehicleId=selected.id;}
+            }catch(Exception error){BackgroundTrace.add(getApplicationContext(),DiagnosticData.text("Zusatzabfrage fehlgeschlagen: ","Supplementary request failed: ")+error.getClass().getSimpleName()+".");}
+            finally{
+                JSONObject updatedTrip=trip,liveCredentials=credentials;String resultWarning=warning;
+                runOnUiThread(()->{
+                    supplementaryPending=false;if(isDestroyed()||dashboard==null||current==null||!selected.id.equals(current.id))return;
+                    if(updatedTrip!=null&&snapshot!=null)try{snapshot=snapshot.withTrip(updatedTrip);bindDashboard();}catch(Exception ignored){}
+                    if(!resultWarning.isEmpty())info(DiagnosticData.text("Zusatzdaten derzeit eingeschränkt.","Supplementary data is currently limited.")+resultWarning);
+                    if(liveCredentials!=null)startLive(selected,liveCredentials);
+                });
+            }
         });
     }
     private void notificationAccess(Runnable next){notificationAccess(next,()->info(AppText.text("Hintergrundüberwachung nicht aktiviert: Benachrichtigungen wurden nicht freigegeben.")));}
@@ -665,6 +701,8 @@ public final class MainActivity extends Activity {
             if(isDestroyed()||generation!=liveGeneration||dashboard==null||current==null||!current.id.equals(vehicle.id))return;
             if(vehicleEvents.accept(event,vehicle.vin))try{
                 Diagnostics.live(this,vehicle.id,"received");
+                ChargeActivity.Observation charge=ChargeActivity.Observation.live(event,System.currentTimeMillis());
+                if(charge!=null)IO.execute(()->new ChargeActivityStore(getApplicationContext()).record(vehicle.id,charge));
                 JSONObject doors=event.optJSONObject("doors_state");int code=doors==null?-1:doors.optInt("doors_locking_state",-1);
                 liveState=code==1||code==3?AppText.text("Verbunden; Verriegelungsmeldung empfangen."):AppText.text("Verbunden; Fahrzeugmeldung ohne eindeutigen Verriegelungswert empfangen.");
                 snapshot=vehicleEvents.apply(snapshot);bindDashboard();
@@ -744,11 +782,12 @@ public final class MainActivity extends Activity {
     }
     private interface Task { Runnable run() throws Exception; }
     private void job(String label, Task task) {job(label,false,task);}
-    private void job(String label,boolean fetchingData,Task task) {
+    private void job(String label,boolean fetchingData,Task task){job(label,fetchingData,IO,task);}
+    private void job(String label,boolean fetchingData,ExecutorService executor,Task task) {
         if (busy) return;
         dataFetchInFlight=fetchingData;
         setBusy(true); info(label);
-        IO.execute(() -> {
+        executor.execute(() -> {
             try {
                 Runnable complete = task.run();
                 runOnUiThread(() -> { if (isDestroyed()) return; setBusy(false); complete.run(); drainBrowserCallback(); drainRemoteSetup(); drainLoginNotice(); });
@@ -759,7 +798,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isDestroyed()) return;
                     setBusy(false);
-                    if (!sessionExists[0]) showLogin();
+                    if (!sessionExists[0]) showLogin();else if(starting)startupFailure(safe);
                     info(safe);
                     if(!commandInFlight.isEmpty()){
                         commandInFlight="";updateCommandStatus(safe);
