@@ -73,6 +73,7 @@ final class DashboardView extends LinearLayout {
         connectionLamp.setTag("connection_status_led");remoteLamp.setTag("remote_status_led");vehicleTitle.setTag("vehicle_header_title");
         indicators.addView(connectionLamp,new LayoutParams(0,dp(48),1));indicators.addView(remoteLamp,new LayoutParams(0,dp(48),1));
         commandCount=label("0",14,TEXT);commandCount.setTag("daily_command_count");commandCount.setGravity(Gravity.CENTER);commandCount.setMaxLines(1);commandCount.setHorizontallyScrolling(false);commandCount.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        TouchFeedback.apply(commandCount);commandCount.setOnClickListener(v->Toast.makeText(getContext(),DiagnosticData.text("Heute von dieser App gesendete Fahrzeugbefehle, einschließlich Wiederholungen.","Vehicle commands sent by this app today, including retries."),Toast.LENGTH_LONG).show());
         indicators.addView(commandCount,new LayoutParams(0,dp(48),1));updateCommandCount();
         bar.addView(indicators,new FrameLayout.LayoutParams(dp(112),dp(48),Gravity.START));
         connectionLamp.setOnClickListener(v->statusHint(false));remoteLamp.setOnClickListener(v->statusHint(true));
