@@ -266,7 +266,7 @@ final class DashboardView extends LinearLayout {
         LayoutParams chartBounds=new LayoutParams(-1,dp(198+BatteryChart.DETAIL_LIFT_DP));chartBounds.topMargin=-dp(BatteryChart.DETAIL_LIFT_DP);
         chart.addView(new BatteryChart(getContext(),selectedRange,history),chartBounds);
         TextView clear=label(AppText.text("Batterieverlauf löschen"),14,TEXT);clear.setGravity(Gravity.CENTER);clear.setMinHeight(dp(48));clear.setEnabled(!working);clear.setOnClickListener(v->listener.clearHistory());TouchFeedback.apply(clear);chart.addView(clear,new LayoutParams(-1,-2));commands.add(clear);
-        LinearLayout navigation=row(body);navigation.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout navigation=row(body);navigation.setGravity(Gravity.CENTER_VERTICAL);navigation.setPadding(0,0,dp(24),0);
         TextView date=label(selectedRange.label()+" ▾",14,TEXT);date.setGravity(Gravity.CENTER);navigation.addView(date,new LayoutParams(0,dp(48),1));date.setMaxLines(2);date.setContentDescription(AppText.text("Zeitraum für den Batterieverlauf auswählen"));TouchFeedback.apply(date);date.setOnClickListener(v->listener.chooseRange(selectedRange));
         TextView previous=label("‹",28,TEXT),next=label("›",28,TEXT);previous.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
         navigation.addView(previous,new LayoutParams(dp(48),dp(48)));navigation.addView(next,new LayoutParams(dp(48),dp(48)));
