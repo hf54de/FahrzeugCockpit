@@ -56,4 +56,17 @@ public class BatteryHistoryTest {
         try(BatteryHistory reopened=new BatteryHistory(context,"battery_history_test.db")){reopened.recoverCharges(car,start+260*60000L);assertTrue(new ChargeActivityStore(context).summary(car).contains("+52"));}
     }
 
+    @Test public void versionTwoMigrationPreservesReadingsAndLeavesOldCableStateUnknown()throws Exception{
+        java.io.File file=context.getDatabasePath("battery_history_test.db");file.getParentFile().mkdirs();android.database.sqlite.SQLiteDatabase old=android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file,null);
+        old.execSQL("CREATE TABLE readings (vehicle TEXT NOT NULL, minute INTEGER NOT NULL, observed INTEGER NOT NULL, level REAL NOT NULL, charging INTEGER, PRIMARY KEY(vehicle, minute))");
+        long now=System.currentTimeMillis();old.execSQL("INSERT INTO readings VALUES(?,?,?,?,?)",new Object[]{"car",now/60000,now,54,1});old.setVersion(2);old.close();
+        java.util.List<BatteryHistory.Point> points=history.rawRecent("car",now);assertEquals(1,points.size());assertEquals(54,points.get(0).level,0);assertEquals(Boolean.TRUE,points.get(0).charging);assertNull(points.get(0).plugged);
+    }
+    @Test public void rawCableStateIsPersistedAndUnknownSameMinuteDoesNotEraseIt()throws Exception{
+        long now=LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();VehicleSnapshot known=charging(now,91,"Stopped");
+        known.raw.getJSONArray("energies").getJSONObject(0).getJSONObject("extension").getJSONObject("electric").getJSONObject("charging").put("plugged",false);
+        history.record("cabletest",VehicleSnapshot.parse(known.raw,now));history.record("cabletest",snapshot(now+1000,91));history.close();
+        try(BatteryHistory reopened=new BatteryHistory(context,"battery_history_test.db")){java.util.List<BatteryHistory.Point> points=reopened.rawRecent("cabletest",now+2000);assertEquals(1,points.size());assertEquals(Boolean.FALSE,points.get(0).plugged);}
+    }
+
 }

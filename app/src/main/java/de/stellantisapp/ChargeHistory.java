@@ -42,7 +42,7 @@ final class ChargeHistory {
                     BatteryHistory.Point first=p;
                     if(!boundary&&previous!=null&&!Boolean.TRUE.equals(previous.charging)&&p.level>previous.level)first=previous;
                     boolean known=first==p&&previous!=null&&Boolean.FALSE.equals(previous.charging)&&!boundary;
-                    session=new JSONObject().put("id","history-"+first.time).put("history_recovered",true).put("active",true).put("start_at",first.time).put("start_known",known).put("start_level",first.level).put("last_level",p.level).put("last_at",p.time);
+                    session=new JSONObject().put("id","history-"+first.time).put("history_recovered",true).put("active",true).put("start_at",first.time).put("first_charge_at",p.time).put("cable_uncertain",boundary).put("start_known",known).put("start_level",first.level).put("last_level",p.level).put("last_at",p.time);
                 }else{session.put("last_level",p.level).put("last_at",p.time);stop=null;session.remove("pending_stop_at");}
             }else if(session!=null&&Boolean.FALSE.equals(p.charging)){
                 if(stop==null){stop=p;session.put("pending_stop_at",p.time);if(p.level>=session.optDouble("last_level"))session.put("last_level",p.level).put("last_at",p.time);}

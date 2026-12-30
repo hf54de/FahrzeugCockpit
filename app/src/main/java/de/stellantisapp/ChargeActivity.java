@@ -35,6 +35,7 @@ final class ChargeActivity {
     ChargeActivity(String saved){JSONObject parsed;try{parsed=new JSONObject(saved);}catch(Exception bad){parsed=new JSONObject();}state=parsed;}
     List<String> observe(Observation o)throws Exception{
         completedSessions.clear();List<String> events=new ArrayList<>();if(o==null||o.at<=0||o.at>o.observedAt+CLOSE)return events;
+        long previousSeen=state.optLong("seen_at");state.put("seen_at",Math.max(previousSeen,o.observedAt));
         boolean plugNew=o.plugged!=null&&(!state.has("plugged")||o.at>state.optLong("plug_at"));
         boolean runNew=o.running!=null&&(!state.has("running")||o.at>state.optLong("run_at"));
         boolean levelNew=o.level!=null&&(!state.has("level")||o.at>state.optLong("level_at"));
@@ -70,7 +71,7 @@ final class ChargeActivity {
         }
         if(starting){
             boolean partial=oldRun==null||previousRunAt<=0||o.at-previousRunAt>CLOSE||!o.dated||o.observedAt-o.at>CLOSE||o.level==null;
-            session=new JSONObject().put("id",java.util.UUID.randomUUID().toString()).put("start_known",Boolean.FALSE.equals(oldRun)&&o.dated).put("active",true).put("start_at",o.at).put("partial",partial);
+            session=new JSONObject().put("id",java.util.UUID.randomUUID().toString()).put("start_known",Boolean.FALSE.equals(oldRun)&&o.dated).put("active",true).put("start_at",o.at).put("first_charge_at",o.at).put("cable_uncertain",previousSeen>0&&o.observedAt-previousSeen>2L*60*60*1000).put("partial",partial);
             if(o.level!=null)session.put("start_level",o.level).put("last_level",o.level);
             else if(state.has("level")&&Math.abs(o.at-state.optLong("level_at"))<=CLOSE)session.put("start_level",state.getDouble("level")).put("last_level",state.getDouble("level"));
             state.put("session",session);

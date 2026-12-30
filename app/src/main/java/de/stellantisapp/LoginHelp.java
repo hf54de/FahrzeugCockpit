@@ -1,23 +1,120 @@
 package de.stellantisapp;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+/** Offline help only: opening a chapter or screenshot never changes account or vehicle state. */
 final class LoginHelp {
-    static void show(Context context){
-        TextView text=new TextView(context);text.setTextSize(15);text.setTextIsSelectable(true);
-        int pad=(int)(20*context.getResources().getDisplayMetrics().density);text.setPadding(pad,pad,pad,pad);
-        text.setText(AppText.text("1. Opel-Anmeldung\nWähle das Land deines MyOpel-Kontos und öffne die Opel-Anmeldeseite. Melde dich dort mit deinen bisherigen MyOpel-Zugangsdaten an.\n\n")
-            +AppText.text("2. Zurück zur App\nErlaube die Weiterleitung zu FahrzeugCockpit. Wenn Android nach einer App fragt, wähle FahrzeugCockpit.\n\n")
-            +AppText.text("3. Fernsteuerung freigeben\nNach der ersten Anmeldung folgt die Fernsteuerungseinrichtung. Trage den aktuellen SMS-Code und deine bereits eingerichtete Fernsteuerungs-PIN aus der Opel-App ein. Die PIN ist nicht dein Kontopasswort.\n\n")
-            +AppText.text("4. Fertig\nDie Anmeldung und die Freigabe bleiben gespeichert, auch nach App-Neustart und Aktualisierung. Eine erneute Einrichtung ist normalerweise nicht nötig. Kann die MyOpel-Anmeldung bei einem Hintergrundabruf nicht mehr automatisch erneuert werden, erscheint bei erlaubten Benachrichtigungen ein Android-Hinweis. Antippen öffnet die App mit der Aufforderung zur erneuten Anmeldung. Normale Verbindungsfehler lösen diesen Hinweis nicht aus.\n\n")
-            +AppText.text("Später fortsetzen\nEine übersprungene Fernsteuerungseinrichtung findest du unter Einstellungen → Fernsteuerung einrichten. Prüfe bei Problemen das Kontoland und verwende den neuesten SMS-Code. Warte vor einer neuen SMS-Anforderung mindestens eine Minute.\n\n")
-            +AppText.text("Hintergrundaufzeichnung\nUnter Einstellungen kannst du Fahrzeugwerte auch bei geschlossener App lokal aufzeichnen lassen. Die Funktion ist standardmäßig aus und benötigt zusätzlich Akku und Datenvolumen. Das normale Abrufintervall beträgt wahlweise 15, 30 oder 60 Minuten. Android kann diese Abrufe verzögern. Die Verlaufsgrafik verbindet gespeicherte Messpunkte mit einer geglätteten Linie. Längere Messlücken werden überwiegend waagerecht überbrückt. Die Linie ist keine zusätzliche Messung. Antippen oder waagerechtes Bewegen zeigt Datum, Uhrzeit und Ladestand eines gespeicherten Werts. Beim Loslassen verschwindet das Infofeld. Bestätigte kurze Einbrüche nach unten werden nur für die Darstellung gefiltert; die Originaldaten bleiben erhalten. Die Pfeile verschieben auch Von–bis-Zeiträume um ihre volle Länge. Über Batterieverlauf löschen unter der Grafik lässt sich nach Bestätigung der gesamte Verlauf des ausgewählten Fahrzeugs entfernen. Neue Messwerte werden weiterhin erfasst. Bei gesperrtem Bildschirm verschiebt Android normale Hintergrundaufträge im Ruhemodus. Unter Einstellungen → Android-Energieeinstellungen kannst du den Energiesparstatus prüfen. Erlaube für FahrzeugCockpit Hintergrundaktivität bzw. nimm die App von der Akkuoptimierung aus. Falls vorhanden, erlaube auch den Hintergrund-Autostart. Die Bezeichnungen unterscheiden sich je nach Hersteller. Auch damit sind feste Zeitpunkte nicht garantiert. Abrufzeitpunkte sowie gestartete oder unterbrochene Hintergrundaufträge findest du im Betriebsprotokoll. Unter Einstellungen → Betriebsprotokoll lassen sich die letzten 100 Ereignisse ansehen, teilen oder als Textdatei in Downloads speichern. Das Protokoll enthält keine Zugangsdaten oder Fahrzeugkennung.\n\n")
-            +AppText.text("Ladeüberwachung\nBeim Laden kann eine Minutenüberwachung mit sichtbarer Benachrichtigung laufen. Bei aktivierter Hintergrundaufzeichnung startet sie bei erkanntem Laden in der geöffneten App. Erkennt erst ein Hintergrundabruf die Ladung, tippe auf die Benachrichtigung, um die Minutenüberwachung zu starten.\n\n")
-            +AppText.text("Laufzeit und Erreichbarkeit\nWährend eines Minutenabrufs hält die App die CPU kurz wach, ohne den Bildschirm einzuschalten. Zwischen Abrufen darf das Handy schlafen. Android kann Abrufe dennoch verzögern und Dienste beenden. Nach spätestens fünf Stunden muss die Schnellüberwachung erneut gestartet werden. Bei erzwungenem Beenden, ausgeschaltetem Handy oder fehlender Verbindung funktioniert die Überwachung nicht zuverlässig.\n\n")
-            +AppText.text("Variables Ladelimit\nDie zusätzliche Automatik ist separat aktivierbar und kann ab dem zurückgemeldeten Ziel-Ladestand einen Ladestopp senden. Bei einem fehlgeschlagenen oder unbestätigten Ladestopp sind bis zu drei Versuche insgesamt vorgesehen, mit mindestens einer Minute Abstand und jeweils frisch abgerufenen Ladewerten. Ist das Ladeende bestätigt, wird nicht erneut gesendet. Android kann die erneute Prüfung verzögern. Nach drei erfolglosen Versuchen erscheint eine Benachrichtigung zum manuellen Prüfen. Die Minutenüberwachung wird dann beendet und bleibt bis zur erneuten Aktivierung pausiert. Normale Hintergrundabrufe laufen weiter. Sie ist keine garantierte Ladegrenze: Verzögerungen können zu Überschreitungen führen. Ohne laufende Minutenüberwachung wird nur bei normalen Abrufen geprüft. Ausschalten der Hintergrundaufzeichnung deaktiviert auch den variablen Ladestopp. Die fahrzeugseitige 80-%-Grenze bleibt unabhängig bestehen."));
-        ScrollView scroll=new ScrollView(context);scroll.setVerticalScrollBarEnabled(false);scroll.addView(text);new AlertDialog.Builder(context).setTitle(AppText.text("Hilfe")).setView(scroll).setPositiveButton(AppText.text("Schließen"),null).show();
+    private static final Pattern BOLD=Pattern.compile("\\*\\*(.+?)\\*\\*");
+
+    static AlertDialog show(Context context){
+        try{
+            String language=AppText.english()?"en":"de";
+            List<HelpContent.Topic> topics=HelpContent.parse(read(context,"help/"+language+".md"));
+            if(topics.isEmpty())throw new IOException("No help chapters");
+            return showTopics(context,topics);
+        }catch(IOException error){
+            return new AlertDialog.Builder(context).setTitle(AppText.text("Hilfe"))
+                .setMessage(AppText.english()?"Help could not be opened.":"Die Hilfe konnte nicht geöffnet werden.")
+                .setPositiveButton(AppText.text("Schließen"),null).show();
+        }
     }
+
+    private static AlertDialog showTopics(Context context,List<HelpContent.Topic> topics){
+        String[] titles=new String[topics.size()];for(int i=0;i<titles.length;i++)titles[i]=topics.get(i).title;
+        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(AppText.text("Hilfe"))
+            .setItems(titles,(parent,index)->showTopic(context,topics,index))
+            .setPositiveButton(AppText.text("Schließen"),null).create();
+        dialog.show();dialog.getListView().setTag("help_topics");return dialog;
+    }
+
+    static AlertDialog showTopic(Context context,List<HelpContent.Topic> topics,int index){
+        HelpContent.Topic topic=topics.get(index);
+        LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);
+        int pad=dp(context,20);content.setPadding(pad,dp(context,8),pad,dp(context,12));
+        content.setTag("help_topic_content");
+        for(String block:topic.blocks()){
+            Matcher image=HelpContent.IMAGE.matcher(block);
+            if(image.matches()){
+                addImage(context,content,image.group(2),image.group(1));continue;
+            }
+            boolean heading=block.startsWith("### ");
+            String value=heading?block.substring(4):block.replaceAll("(?m)^- ","• ");
+            TextView text=label(context,value,heading?17:15);text.setTextIsSelectable(true);
+            if(heading){
+                text.setTypeface(null,Typeface.BOLD);text.setPadding(0,dp(context,10),0,dp(context,6));
+                if(android.os.Build.VERSION.SDK_INT>=28)text.setAccessibilityHeading(true);
+            }else text.setPadding(0,0,0,dp(context,12));
+            content.addView(text,new LinearLayout.LayoutParams(-1,-2));
+        }
+        ScrollView scroll=new ScrollView(context);scroll.setTag("help_topic_scroll");scroll.addView(content);
+        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(topic.title).setView(scroll)
+            .setNegativeButton(AppText.english()?"Topics":"Themen",(parent,which)->showTopics(context,topics))
+            .setPositiveButton(AppText.text("Schließen"),null).create();
+        dialog.setOnCancelListener(parent->showTopics(context,topics));dialog.show();return dialog;
+    }
+
+    private static void addImage(Context context,LinearLayout content,String path,String caption){
+        Bitmap bitmap=bitmap(context,path);
+        if(bitmap==null){content.addView(label(context,AppText.english()?"Screenshot unavailable.":"Abbildung nicht verfügbar.",13));return;}
+        ImageView preview=new ImageView(context);preview.setImageBitmap(bitmap);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        preview.setAdjustViewBounds(true);preview.setContentDescription(caption+(AppText.english()?". Tap to enlarge.":". Zum Vergrößern antippen."));
+        preview.setTag("help_image_"+path.substring(7,path.length()-4));preview.setOnClickListener(v->showImage(context,bitmap,caption));
+        TouchFeedback.apply(preview);content.addView(preview,new LinearLayout.LayoutParams(-1,dp(context,180)));
+        TextView text=label(context,caption+(AppText.english()?"\nTap to enlarge. Screenshots show the German interface.":"\nZum Vergrößern antippen."),12);
+        text.setGravity(Gravity.CENTER);text.setPadding(0,dp(context,4),0,dp(context,16));content.addView(text,new LinearLayout.LayoutParams(-1,-2));
+    }
+
+    static Dialog showImage(Context context,Bitmap bitmap,String caption){
+        Dialog dialog=new Dialog(context,android.R.style.Theme_Material_NoActionBar);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(context,12),dp(context,12),dp(context,12),dp(context,12));
+        TextView title=label(context,caption,16);title.setPadding(0,0,0,dp(context,10));content.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        ImageView image=new ImageView(context);image.setTag("help_image_enlarged");image.setImageBitmap(bitmap);image.setContentDescription(caption);
+        image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ScrollView scroll=new ScrollView(context);scroll.addView(image,new ScrollView.LayoutParams(-1,-2));content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        Button close=new Button(context);close.setTag("help_image_close");close.setText(AppText.text("Schließen"));close.setOnClickListener(v->dialog.dismiss());content.addView(close,new LinearLayout.LayoutParams(-1,-2));
+        dialog.setContentView(content);dialog.show();Window window=dialog.getWindow();if(window!=null)window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);return dialog;
+    }
+
+    private static TextView label(Context context,String value,int size){
+        TextView view=new TextView(context);view.setTextSize(size);view.setTextColor(Color.WHITE);
+        SpannableStringBuilder text=new SpannableStringBuilder();Matcher bold=BOLD.matcher(value);int start=0;
+        while(bold.find()){text.append(value,start,bold.start());int from=text.length();text.append(bold.group(1));text.setSpan(new StyleSpan(Typeface.BOLD),from,text.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);start=bold.end();}
+        text.append(value,start,value.length());view.setText(text);return view;
+    }
+
+    private static String read(Context context,String path)throws IOException{
+        try(InputStream input=context.getAssets().open(path);ByteArrayOutputStream output=new ByteArrayOutputStream()){
+            byte[] buffer=new byte[4096];int count;while((count=input.read(buffer))!=-1)output.write(buffer,0,count);
+            return new String(output.toByteArray(),StandardCharsets.UTF_8);
+        }
+    }
+    private static Bitmap bitmap(Context context,String path){
+        if(!path.matches("images/[a-z0-9-]+\\.png"))return null;
+        try(InputStream input=context.getAssets().open("help/"+path)){return BitmapFactory.decodeStream(input);}catch(IOException error){return null;}
+    }
+    private static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
 }
