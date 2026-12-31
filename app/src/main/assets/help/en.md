@@ -2,7 +2,7 @@
 
 ## 1. Sign-in and first steps
 
-FahrzeugCockpit displays vehicle data provided by the manufacturer and offers supported remote commands. The app works independently of Home Assistant.
+FahrzeugCockpit displays vehicle data provided by the manufacturer and offers supported remote commands.
 
 ### Sign in to MyOpel
 
@@ -222,9 +222,9 @@ The diagnostic report adds technical information about app state, data fetches, 
 
 Check reports for personal information before sharing them.
 
-## 9. Resetting remote control – NOK:MAXNBTOOLS
+## 9. The vehicle manufacturer reports too many registered devices or SMS requests
 
-### When NOK:MAXNBTOOLS is displayed
+### Restore remote-control authorization
 
 Normal sign-in and vehicle-data reading work, but remote-control activation fails after the SMS code and PIN with NOK:MAXNBTOOLS.
 

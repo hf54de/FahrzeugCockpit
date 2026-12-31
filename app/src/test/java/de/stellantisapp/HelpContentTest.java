@@ -23,6 +23,7 @@ public class HelpContentTest {
                 }
             }
             assertEquals(11,pictures);assertTrue(topics.get(8).body.contains("NOK:MAXNBTOOLS"));
+            assertFalse(text.contains("Home Assistant"));assertFalse(topics.get(8).title.contains("NOK:MAXNBTOOLS"));
             assertFalse(text.contains("092382"));assertFalse(text.contains("Wann diese Anleitung passt"));
         }
     }

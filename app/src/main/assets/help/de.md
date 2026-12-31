@@ -2,7 +2,7 @@
 
 ## 1. Anmeldung und erste Schritte
 
-FahrzeugCockpit zeigt die vom Hersteller bereitgestellten Fahrzeugdaten und bietet unterstützte Fernbefehle. Die App arbeitet unabhängig von Home Assistant.
+FahrzeugCockpit zeigt die vom Hersteller bereitgestellten Fahrzeugdaten und bietet unterstützte Fernbefehle.
 
 ### Bei MyOpel anmelden
 
@@ -222,9 +222,9 @@ Der Diagnosebericht ergänzt technische Informationen zum App-Zustand, zu Datena
 
 Prüfe Berichte vor dem Weitergeben auf persönliche Angaben.
 
-## 9. Fernsteuerung zurücksetzen – NOK:MAXNBTOOLS
+## 9. Der Fahrzeughersteller meldet zu viele registrierte Geräte oder SMS-Anforderungen
 
-### Bei der Fehlermeldung NOK:MAXNBTOOLS
+### Fernsteuerung wieder freischalten
 
 Die normale Anmeldung und das Lesen der Fahrzeugdaten funktionieren, aber die Freischaltung der Fernsteuerung scheitert nach SMS-Code und PIN mit NOK:MAXNBTOOLS.
 

@@ -62,7 +62,7 @@ final class LoginHelp {
                 addImage(context,content,image.group(2),image.group(1));continue;
             }
             boolean heading=block.startsWith("### ");
-            String value=heading?block.substring(4):block.replaceAll("(?m)^- ","• ");
+            String value=heading?block.substring(4):block.replaceAll("(?m)^- ","• ").replaceAll("\n(?=• |[0-9]+\\. )","\n\n");
             TextView text=label(context,value,heading?17:15);text.setTextIsSelectable(true);
             if(heading){
                 text.setTypeface(null,Typeface.BOLD);text.setPadding(0,dp(context,10),0,dp(context,6));
@@ -71,10 +71,30 @@ final class LoginHelp {
             content.addView(text,new LinearLayout.LayoutParams(-1,-2));
         }
         ScrollView scroll=new ScrollView(context);scroll.setTag("help_topic_scroll");scroll.addView(content);
-        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(topic.title).setView(scroll)
+        TextView title=label(context,topic.title,18);title.setTag("help_topic_title");title.setTypeface(null,Typeface.BOLD);
+        title.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,10));
+        if(android.os.Build.VERSION.SDK_INT>=28)title.setAccessibilityHeading(true);
+        AlertDialog dialog=new AlertDialog.Builder(context).setCustomTitle(title).setView(scroll)
             .setNegativeButton(AppText.english()?"Topics":"Themen",(parent,which)->showTopics(context,topics))
             .setPositiveButton(AppText.text("Schließen"),null).create();
+        LinearLayout navigation=new LinearLayout(context);navigation.setOrientation(LinearLayout.VERTICAL);
+        navigation.setTag("help_topic_navigation");navigation.setPadding(0,dp(context,8),0,0);
+        if(index>0){
+            Button previous=navigationButton(context,AppText.english()?"Previous topic":"Vorheriges Thema","help_previous");
+            previous.setOnClickListener(v->{dialog.dismiss();showTopic(context,topics,index-1);});
+            navigation.addView(previous,new LinearLayout.LayoutParams(-1,-2));
+        }
+        boolean last=index==topics.size()-1;
+        String nextLabel=last?(AppText.english()?"Back to topics":"Zur Themenübersicht"):(AppText.english()?"Next topic":"Nächstes Thema");
+        Button next=navigationButton(context,nextLabel,"help_next");
+        next.setOnClickListener(v->{dialog.dismiss();if(last)showTopics(context,topics);else showTopic(context,topics,index+1);});
+        navigation.addView(next,new LinearLayout.LayoutParams(-1,-2));content.addView(navigation,new LinearLayout.LayoutParams(-1,-2));
         dialog.setOnCancelListener(parent->showTopics(context,topics));dialog.show();return dialog;
+    }
+
+    private static Button navigationButton(Context context,String title,String tag){
+        Button button=new Button(context);button.setTag(tag);button.setText(title);button.setAllCaps(false);
+        button.setTextSize(15);button.setMinHeight(dp(context,48));return button;
     }
 
     private static void addImage(Context context,LinearLayout content,String path,String caption){
@@ -83,7 +103,7 @@ final class LoginHelp {
         ImageView preview=new ImageView(context);preview.setImageBitmap(bitmap);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setAdjustViewBounds(true);preview.setContentDescription(caption+(AppText.english()?". Tap to enlarge.":". Zum Vergrößern antippen."));
         preview.setTag("help_image_"+path.substring(7,path.length()-4));preview.setOnClickListener(v->showImage(context,bitmap,caption));
-        TouchFeedback.apply(preview);content.addView(preview,new LinearLayout.LayoutParams(-1,dp(context,180)));
+        TouchFeedback.apply(preview);content.addView(preview,new LinearLayout.LayoutParams(-1,-2));
         TextView text=label(context,caption+(AppText.english()?"\nTap to enlarge. Screenshots show the German interface.":"\nZum Vergrößern antippen."),12);
         text.setGravity(Gravity.CENTER);text.setPadding(0,dp(context,4),0,dp(context,16));content.addView(text,new LinearLayout.LayoutParams(-1,-2));
     }
