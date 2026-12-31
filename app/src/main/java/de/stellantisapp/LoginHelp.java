@@ -6,6 +6,14 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.ColorFilter;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -100,23 +108,49 @@ final class LoginHelp {
     private static void addImage(Context context,LinearLayout content,String path,String caption){
         Bitmap bitmap=bitmap(context,path);
         if(bitmap==null){content.addView(label(context,AppText.english()?"Screenshot unavailable.":"Abbildung nicht verfügbar.",13));return;}
-        ImageView preview=new ImageView(context);preview.setImageBitmap(bitmap);preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView preview=new ImageView(context);preview.setImageDrawable(screenshot(bitmap,path));preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setAdjustViewBounds(true);preview.setContentDescription(caption+(AppText.english()?". Tap to enlarge.":". Zum Vergrößern antippen."));
-        preview.setTag("help_image_"+path.substring(7,path.length()-4));preview.setOnClickListener(v->showImage(context,bitmap,caption));
-        TouchFeedback.apply(preview);content.addView(preview,new LinearLayout.LayoutParams(-1,-2));
+        preview.setTag("help_image_"+path.substring(7,path.length()-4));preview.setOnClickListener(v->showImage(context,bitmap,caption,path));
+        TouchFeedback.apply(preview);frame(context,preview);content.addView(preview,new LinearLayout.LayoutParams(-1,-2));
         TextView text=label(context,caption+(AppText.english()?"\nTap to enlarge. Screenshots show the German interface.":"\nZum Vergrößern antippen."),12);
         text.setGravity(Gravity.CENTER);text.setPadding(0,dp(context,4),0,dp(context,16));content.addView(text,new LinearLayout.LayoutParams(-1,-2));
     }
 
     static Dialog showImage(Context context,Bitmap bitmap,String caption){
+        return showImage(context,bitmap,caption,"");
+    }
+
+    private static Dialog showImage(Context context,Bitmap bitmap,String caption,String path){
         Dialog dialog=new Dialog(context,android.R.style.Theme_Material_NoActionBar);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(context,12),dp(context,12),dp(context,12),dp(context,12));
         TextView title=label(context,caption,16);title.setPadding(0,0,0,dp(context,10));content.addView(title,new LinearLayout.LayoutParams(-1,-2));
-        ImageView image=new ImageView(context);image.setTag("help_image_enlarged");image.setImageBitmap(bitmap);image.setContentDescription(caption);
+        ImageView image=new ImageView(context);image.setTag("help_image_enlarged");image.setImageDrawable(screenshot(bitmap,path));frame(context,image);image.setContentDescription(caption);
         image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         ScrollView scroll=new ScrollView(context);scroll.addView(image,new ScrollView.LayoutParams(-1,-2));content.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button close=new Button(context);close.setTag("help_image_close");close.setText(AppText.text("Schließen"));close.setOnClickListener(v->dialog.dismiss());content.addView(close,new LinearLayout.LayoutParams(-1,-2));
         dialog.setContentView(content);dialog.show();Window window=dialog.getWindow();if(window!=null)window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);return dialog;
+    }
+
+    // Crop only the captured window rim; the original screenshot remains unchanged.
+    private static Drawable screenshot(Bitmap bitmap,String path){
+        int inset=path.equals("images/settings.png")?4:0;
+        Rect source=new Rect(inset,inset,bitmap.getWidth(),bitmap.getHeight());
+        return new Drawable(){
+            private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+            @Override public void draw(Canvas canvas){canvas.drawBitmap(bitmap,source,getBounds(),paint);}
+            @Override public int getIntrinsicWidth(){return source.width();}
+            @Override public int getIntrinsicHeight(){return source.height();}
+            @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
+            @Override public void setColorFilter(ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
+            @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        };
+    }
+
+    private static void frame(Context context,ImageView image){
+        GradientDrawable border=new GradientDrawable();
+        border.setColor(Color.TRANSPARENT);border.setStroke(dp(context,1),Color.rgb(184,184,184));
+        Drawable feedback=image.getForeground();
+        image.setForeground(feedback==null?border:new LayerDrawable(new Drawable[]{feedback,border}));
     }
 
     private static TextView label(Context context,String value,int size){

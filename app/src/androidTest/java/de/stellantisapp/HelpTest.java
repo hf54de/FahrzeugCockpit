@@ -46,6 +46,7 @@ public class HelpTest {
                     final int chapter=index;
                     instrumentation.runOnMainSync(()->{
                         View root=root("help_topic_content");LinearLayout content=root.findViewWithTag("help_topic_content");
+                        for(int i=0;i<content.getChildCount();i++)if(content.getChildAt(i) instanceof ImageView){ImageView picture=(ImageView)content.getChildAt(i);assertTrue("Frame preserves touch feedback",picture.getForeground() instanceof android.graphics.drawable.LayerDrawable);if("help_image_settings".equals(picture.getTag())){assertEquals(442,picture.getDrawable().getIntrinsicWidth());assertEquals(866,picture.getDrawable().getIntrinsicHeight());}}
                         assertEquals(topics.get(chapter).title,((TextView)root.findViewWithTag("help_topic_title")).getText().toString());
                         assertEquals(chapter==0,root.findViewWithTag("help_previous")==null);
                         assertSame(content.getChildAt(content.getChildCount()-1),root.findViewWithTag("help_topic_navigation"));
@@ -71,7 +72,8 @@ public class HelpTest {
                 for(int index=9;index>0;index--){
                     final int chapter=index;
                     instrumentation.runOnMainSync(()->{
-                        View root=root("help_topic_content");assertEquals(topics.get(chapter).title,((TextView)root.findViewWithTag("help_topic_title")).getText().toString());
+                        View root=root("help_topic_content");
+                        assertEquals(topics.get(chapter).title,((TextView)root.findViewWithTag("help_topic_title")).getText().toString());
                         root.findViewWithTag("help_previous").performClick();
                     });instrumentation.waitForIdleSync();
                 }
